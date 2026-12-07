@@ -162,7 +162,7 @@ def main():
                 notes.append(f"panel A 1D drag: mode1 {x1d} -> {x1d_after:.2f}; " + page.inner_text("#a-read1"))
                 if abs(x1d_after - 0.6) > 0.15:
                     problems.append("[interact] 1D mode drag did not move the mode")
-                if "ODE 궤적: 0 /" not in page.inner_text("#a-read1"):
+                if "ODE 궤적 0 /" not in page.inner_text("#a-read1"):
                     problems.append("[interact] 1D ODE crossings not zero: " + page.inner_text("#a-read1") + " (was " + read_before + ")")
                 page.locator("#a-col-time").click()
                 page.locator("#a-n2").fill("200")

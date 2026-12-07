@@ -14,7 +14,7 @@
   const CHECKS = [
     {
       name: '(i) 닫힌 해 재현',
-      what: '고정 데이터 $\\mathcal N\\big((2,1),\\,0.6^2\\mathbf I\\big)$에서 RK4×200 궤적 전체 vs $\\tilde x_t=b_tm+s_t\\tilde x_0$ (두 스케줄)',
+      what: '단일 가우시안 $\\mathcal N\\big((2,1),\\,0.6^2\\mathbf I\\big)$에서 RK4 궤적과 닫힌 해 비교 (두 스케줄)',
       crit: '< 1e-8',
       async run(step) {
         const mode = { x: 2, y: 1, s: 0.6 }, g = FM.gmm([mode]), x0 = App.prior(100);
@@ -34,7 +34,7 @@
     },
     {
       name: '(ii) 몬테카를로 일치',
-      what: '현재 데이터, $t\\in\\{0.3,0.6,0.85\\}$에서 $p_t$의 점 5개씩: 닫힌 형태 $v_t$ vs 조건부 속도의 SNIS 평균(데이터 표본 200,000개)',
+      what: '$t\\in\\{0.3,0.6,0.85\\}$의 점 15개에서 닫힌 형태 $v_t$와 MC 평균(데이터 표본 200,000개) 비교',
       crit: 'z < 4.5, ESS ≥ 100',
       async run(step) {
         const g = App.gmm(), r = FM.rng(App.state.seed + 99), n = 200000;
@@ -55,7 +55,7 @@
     },
     {
       name: '연속 방정식 (Prop. 4)',
-      what: '$\\partial_t\\log p_t+\\nabla\\!\\cdot v_t+v_t\\cdot\\nabla\\log p_t=0$: $v_t$가 정말 $p_t$를 만드는가 (유한차분, 두 스케줄)',
+      what: '$\\partial_t\\log p_t+\\nabla\\!\\cdot v_t+v_t\\cdot\\nabla\\log p_t=0$ (유한차분, 두 스케줄)',
       crit: '상대 잔차 < 1e-5',
       async run() {
         const g = App.gmm(), r = FM.rng(App.state.seed + 98), d = 1e-4, o = { vx: 0, vy: 0 };
@@ -79,7 +79,7 @@
     },
     {
       name: 'FM = PF-ODE',
-      what: '$v_t(x)=\\frac{\\dot b_t}{b_t}x+a_t^2\\big(\\frac{\\dot b_t}{b_t}-\\frac{\\dot a_t}{a_t}\\big)\\nabla\\log p_t(x)$ (강의 Part IV, 두 스케줄, $t\\in[0.05,0.95]$)',
+      what: '$v_t(x)=\\frac{\\dot b_t}{b_t}x+a_t^2\\big(\\frac{\\dot b_t}{b_t}-\\frac{\\dot a_t}{a_t}\\big)\\nabla\\log p_t(x)$ (강의 Part IV, 두 스케줄)',
       crit: '< 1e-10',
       async run() {
         const g = App.gmm(), r = FM.rng(App.state.seed + 97), o = { vx: 0, vy: 0 };
@@ -101,7 +101,7 @@
     },
     {
       name: '모드 평균화',
-      what: 'linear 1스텝 Euler의 결과가 모든 표본에서 $\\E[x_T]$ 한 점',
+      what: 'linear 1스텝 Euler의 결과가 모두 $\\E[x_T]$인지',
       crit: '< 1e-12',
       async run() {
         const g = App.gmm(), [mx, my] = FM.dataMean(g), end = FM.integrate(g, LIN, App.prior(200), 1, 'euler');
@@ -112,7 +112,7 @@
     },
     {
       name: '스케줄 불변성',
-      what: 'linear와 cos/sin의 도착점(RK4×400), 그리고 경로 전체 $\\tilde x^{\\cos/\\sin}_t=\\lambda_t\\,\\tilde x^{\\mathrm{lin}}_{\\tau(t)}$',
+      what: '두 스케줄의 도착점과 경로 $\\tilde x^{\\cos/\\sin}_t=\\lambda_t\\,\\tilde x^{\\mathrm{lin}}_{\\tau(t)}$',
       crit: '< 1e-6',
       async run(step) {
         const g = App.gmm(), x0 = App.prior(200);
@@ -132,7 +132,7 @@
     },
     {
       name: '수렴 차수',
-      what: '$N=20\\to40$일 때 샘플별 오차 비 $\\log_2(e_N/e_{2N})$의 중앙값 (linear, 기준 RK4×400). 이론값 Euler 1, Heun 2',
+      what: '$N=20\\to40$에서 $\\log_2(e_N/e_{2N})$의 중앙값. 이론값 Euler 1, Heun 2',
       crit: 'Euler 0.8–1.3, Heun 1.5–2.3',
       async run(step) {
         const g = App.gmm(), x0 = App.prior(200), ref = FM.integrate(g, LIN, x0, 400, 'rk4');
@@ -162,7 +162,7 @@
     }
     rows = out;
     const preset = App.PRESETS[App.state.preset];
-    meta = { data: preset ? preset.label : '사용자 정의', K: App.state.modes.length, ms: performance.now() - t0 };
+    meta = { data: preset ? preset.label : '사용자 정의 (모드 ' + App.state.modes.length + '개)', ms: performance.now() - t0 };
   };
 
   P.draw = function () {
@@ -175,8 +175,8 @@
     }
     html += '</tbody></table>';
     App.$('#v-table').innerHTML = html;
-    App.$('#v-meta').innerHTML = '<b>' + npass + ' / ' + rows.length + ' 통과</b> · 데이터: ' + meta.data + ' (모드 ' + meta.K + '개) · 실행 ' +
-      (meta.ms / 1000).toFixed(2) + '초 · 데이터를 바꾸면 이 절이 화면에 보일 때 다시 실행됩니다.';
+    App.$('#v-meta').innerHTML = '<b>' + npass + ' / ' + rows.length + ' 통과</b> · 데이터: ' + meta.data + ' · ' +
+      (meta.ms / 1000).toFixed(2) + '초';
     App.renderMath(App.$('#v-table'));
   };
 

@@ -144,12 +144,12 @@
     const nfe = opt.N * FM.NFE_PER_STEP[opt.solver];
     const sw = Number.isFinite(cache.curSW) ? App.fmt(cache.curSW, 3) : '계산 중';
     const er = Number.isFinite(cache.curErr) ? App.fmt(cache.curErr, 3) : '계산 중';
-    App.$('#c-read').innerHTML = '<b>' + (opt.solver === 'euler' ? 'Euler' : 'Heun') + '</b>, N = ' + opt.N + ' 스텝 · NFE ' + nfe +
-      ' · 분포 오차 SW<sub>2</sub> = <b>' + sw + '</b> · 끝점 오차 ' + er;
+    App.$('#c-read').innerHTML = '<b>' + (opt.solver === 'euler' ? 'Euler' : 'Heun') + '</b>, N = ' + opt.N + ' (NFE ' + nfe +
+      ') · SW<sub>2</sub> <b>' + sw + '</b> · 끝점 오차 ' + er;
     const off = 100 * (cache.curOff || 0), base = 100 * cache.refOff;
     let html = '모드 밖 샘플 <b>' + off.toFixed(1) + '%</b> (정확한 ODE: ' + base.toFixed(1) + '%)';
     if (cache.curOffCount <= 2 && cache.refOff > 0.002) {
-      html += ' <span class="warn">기준보다 크게 낮음: 샘플이 한곳에 뭉친 상태(과소 분산)</span>';
+      html += ' <span class="warn">기준보다 낮음: 샘플이 덜 퍼져 있다</span>';
     }
     App.$('#c-off').innerHTML = html;
   }

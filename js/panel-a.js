@@ -132,8 +132,8 @@
     App.$('#a-del1').disabled = App.state.modes1d.length <= 1;
     if (!d) return;
     const pairs = d.n * (d.n - 1) / 2;
-    App.$('#a-read1').innerHTML = '서로 교차하는 쌍 · 직선 경로: <b>' + d.crossLine + '</b> / ' + pairs +
-      ' &nbsp;·&nbsp; ODE 궤적: <b class="' + (d.crossOde === 0 ? 'good' : 'warn') + '">' + d.crossOde + '</b> / ' + pairs;
+    App.$('#a-read1').innerHTML = '교차하는 쌍: 직선 경로 <b>' + d.crossLine + '</b> / ' + pairs +
+      ' &nbsp;·&nbsp; ODE 궤적 <b class="' + (d.crossOde === 0 ? 'good' : 'warn') + '">' + d.crossOde + '</b> / ' + pairs;
   }
 
   function attach1dEditing() {
@@ -267,12 +267,12 @@
 
   function readout2d() {
     const m = cache.mass, box = App.$('#a-read2');
-    if (!opt.basin) { box.textContent = '노이즈 공간 분할을 켜면 모드별 prior 질량을 보여 줍니다.'; return; }
-    if (!m) { box.textContent = '노이즈 공간 분할을 계산하는 중…'; return; }
+    if (!opt.basin) { box.textContent = '노이즈 공간 분할을 켜면 모드별 비율을 표시한다.'; return; }
+    if (!m) { box.textContent = '분할 계산 중…'; return; }
     const sw = k => '<i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:' + m.colors[k] + '"></i>';
     const parts = [];
     for (let k = 0; k < m.prior.length; k++) parts.push(sw(k) + ' ' + (100 * m.prior[k]).toFixed(1) + '% / ' + (100 * m.data[k]).toFixed(1) + '%');
-    box.innerHTML = '모드별 몫 · <b>노이즈 공간</b>(분할 면적×prior 밀도) / <b>데이터</b>(같은 규칙으로 센 표본 20,000개): ' + parts.join(' &nbsp; ');
+    box.innerHTML = '모드별 비율 (노이즈 영역의 prior 질량 / 데이터 표본): ' + parts.join(' &nbsp; ');
   }
 
   // ───────────────────────── 패널 인터페이스 ─────────────────────────

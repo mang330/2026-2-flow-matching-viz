@@ -265,7 +265,7 @@
     window.__errors.push((p ? p.id + ': ' : '') + (e && e.stack ? e.stack.split('\n').slice(0, 2).join(' | ') : String(e)));
     const box = p && p.el && p.el.querySelector('.panel-error');
     if (box) {
-      box.textContent = '이 패널을 그리는 중 오류가 났습니다: ' + (e && e.message ? e.message : e);
+      box.textContent = '이 패널을 그리는 중 오류: ' + (e && e.message ? e.message : e);
       box.classList.add('show');
     }
   };

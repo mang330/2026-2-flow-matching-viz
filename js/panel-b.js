@@ -166,7 +166,7 @@
     }
     bars.innerHTML = html;
     if (playing || dragging) return; // 재생·드래그 중에는 수식 읽기값을 건너뛴다(멈추거나 놓으면 다시 그림)
-    App.$('#b-v').innerHTML = '탐침 $x=(' + App.fmt(probe.x) + ',\\ ' + App.fmt(probe.y) + ')$에서 주변 속도 $v_t(x)=(' +
+    App.$('#b-v').innerHTML = '탐침 $x=(' + App.fmt(probe.x) + ',\\ ' + App.fmt(probe.y) + ')$, $v_t(x)=(' +
       App.fmt(comp.vx) + ',\\ ' + App.fmt(comp.vy) + ')$';
     App.renderMath(App.$('#b-v'));
     const mcBox = App.$('#b-mc'), lossBox = App.$('#b-loss');
@@ -174,15 +174,15 @@
     mcBox.hidden = false;
     const r = lastMc;
     if (!r || r.off) {
-      mcBox.innerHTML = '<span class="warn">$t\\ge0.98$에서는 $a_t\\to0$이라 가중치가 한 점으로 무너져 MC를 계산하지 않습니다.</span>';
+      mcBox.innerHTML = '<span class="warn">$t\\ge0.98$에서는 $a_t$가 너무 작아 MC를 계산하지 않는다.</span>';
       lossBox.hidden = true;
       App.renderMath(mcBox);
       return;
     }
     const err = Math.hypot(r.vx - comp.vx, r.vy - comp.vy), ess = Math.round(r.ess), weak = ess < 100;
-    mcBox.innerHTML = 'MC 평균(데이터 표본 ' + MCN.toLocaleString() + '개, 닫힌 형태를 쓰지 않음) $\\hat v=(' + App.fmt(r.vx) + ',\\ ' + App.fmt(r.vy) +
+    mcBox.innerHTML = 'MC 평균(데이터 표본 ' + MCN.toLocaleString() + '개) $\\hat v=(' + App.fmt(r.vx) + ',\\ ' + App.fmt(r.vy) +
       ')$, $\\|\\hat v-v_t\\|=' + App.fmt(err, 3) + '$, ESS ' + ess.toLocaleString() +
-      (weak ? ' <span class="warn">ESS가 작아 MC가 불안정한 구간입니다(닫힌 형태의 문제가 아님).</span>' : '');
+      (weak ? ' <span class="warn">ESS가 작아 MC 추정이 불안정하다.</span>' : '');
     App.renderMath(mcBox);
     lossBox.hidden = false;
     lossBox.style.opacity = weak ? 0.45 : 1;
@@ -190,7 +190,7 @@
     App.$('#b-loss-bar').innerHTML = '<span style="width:' + (100 * sp / W).toFixed(1) + '%;background:#9b9ba3"></span><span style="width:' +
       (100 * d2 / W).toFixed(1) + '%;background:#7b3fa0"></span>';
     App.$('#b-loss-text').innerHTML = '조건부 손실 ' + App.fmt(tot, 3) + ' = 줄일 수 없는 분산 ' + App.fmt(sp, 3) + ' + $\\|f-\\hat v\\|^2$ ' + App.fmt(d2, 3) +
-      (weak ? ' (ESS가 작아 이 분해의 수치는 믿기 어렵습니다)' : '');
+      (weak ? ' (ESS가 작아 수치가 불안정하다)' : '');
     App.renderMath(App.$('#b-loss-text'));
   }
 

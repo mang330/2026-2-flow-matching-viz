@@ -149,11 +149,11 @@
     const row = (name, key, d) => '<tr><th>' + name + '</th><td>' + f(t.linear[key], d) + '</td><td>' + f(t.trig[key], d) + '</td></tr>';
     box.innerHTML = '<table class="data"' + (cache.stale ? ' style="opacity:.45"' : '') + '><thead><tr><th>지표 (표본 ' + NTAB + '개)</th><th style="color:' + COL.linear +
       '">linear</th><th style="color:' + COL.trig + '">cos/sin</th></tr></thead><tbody>' +
-      row('길이/직선거리 (중앙값)', 'lc') +
-      row('모양항: E[L² − |Δ|²]', 'shape') +
-      row('시간표항: E∫(|v| − L)² dt', 'timetable') +
-      row('직진성 S = 모양 + 시간표', 'S') +
-      '</tbody></table><p class="readout">두 스케줄의 도착점 최대 차이(RK4×' + STAB + '): <b>' + t.gap.toExponential(1) + '</b></p>';
+      row('길이 / 직선거리 (중앙값)', 'lc') +
+      row('모양항', 'shape') +
+      row('시간표항', 'timetable') +
+      row('S = 모양항 + 시간표항', 'S') +
+      '</tbody></table><p class="readout">두 스케줄의 도착점 최대 차이 (RK4 ' + STAB + '스텝): <b>' + t.gap.toExponential(1) + '</b></p>';
   }
 
   function plotLayout(extra) {
