@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Straight Conditionals, Curved Trajectories</title>
+<meta name="description" content="Flow matching의 경로 기하와 적은 스텝 샘플링을 2D 가우시안 혼합 위에서 정확한 속도장으로 직접 조작해 보는 인터랙티브 시각화">
+<link rel="icon" href="data:,">
+<script>
+  // 다른 스크립트보다 먼저: 오류를 모아 두었다가 테스트와 화면 표시에 쓴다
+  window.__errors = [];
+  window.addEventListener('error', function (e) { window.__errors.push('early: ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
+</script>
+<link rel="stylesheet" href="vendor/katex/katex.min.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+
+<header class="hero">
+  <h1>Straight Conditionals, Curved Trajectories</h1>
+  <p class="sub">Flow matching은 직선으로 배우는데 왜 궤적은 휘고, 스텝을 줄이면 무엇이 무너지는가</p>
+  <p class="byline">Mathematical Principles of Diffusion Models (시스템소프트웨어특강, 2026 가을) 최종 프로젝트 · 김민혁</p>
+</header>
+
+<div class="toolbar" id="toolbar">
+  <div class="inner">
+    <div class="group">
+      <label for="preset">데이터 분포</label>
+      <select id="preset"></select>
+    </div>
+    <div class="group">
+      <button id="mode-add" title="모드를 하나 추가합니다">모드 +</button>
+      <button id="mode-del" title="마지막 모드를 지웁니다">모드 −</button>
+      <button id="mode-reset" title="고른 프리셋으로 되돌립니다">초기화</button>
+      <button id="reseed" title="prior 표본(초기 조건)을 새로 뽑습니다">표본 다시 뽑기</button>
+    </div>
+    <nav aria-label="패널 바로가기">
+      <a href="#intro">설정</a><a href="#a-figs" title="A. 직선 vs 곡선 (그림으로 이동)">A</a><a href="#b-figs" title="B. 속도장 (그림으로 이동)">B</a><a href="#c-figs" title="C. 스텝 수와 solver (그림으로 이동)">C</a><a href="#d-figs" title="D. 스케줄 비교 (그림으로 이동)">D</a><a href="#verify">검증</a>
+    </nav>
+  </div>
+</div>
+
+<main>
+
+<section id="intro" class="panel">
+  <p class="kicker">들어가며</p>
+  <h2>무엇을, 왜 보여 주나</h2>
+  <p class="prose">π0, GR00T N1 같은 최근 VLA(Vision-Language-Action) 모델은 로봇의 행동을 flow matching으로 생성하고, 실시간 제어를 위해 적은 수의 적분 스텝으로 샘플링한다. 그런데 로봇의 행동 분포는 “장애물을 왼쪽으로 피하기 / 오른쪽으로 피하기”처럼 봉우리가 여러 개인 경우가 많다. 이 페이지는 그 상황을 2D 장난감 문제로 옮겨, flow matching의 궤적이 왜 휘는지, 스텝을 줄이면 무엇이 무너지는지를 <b>신경망 없이 정확한 계산으로</b> 보여 준다.</p>
+  <div class="eq">$$x_t=a_tx_0+b_tx_T,\qquad u_t=\dot a_tx_0+\dot b_tx_T,\qquad v_t(x)=\E\big[u_t\,\big|\,x_t=x\big],\qquad \frac{d\tilde x_t}{dt}=v_t(\tilde x_t)$$</div>
+  <ul class="prose">
+    <li><b>분포.</b> prior $\prior=\mathcal N(0,\mathbf I)$, 데이터 $\pdata=\sum_k\pi_k\,\mathcal N(m_k,\sigma_k^2\mathbf I)$. 위 툴바에서 고르고, 그림 속 모드의 중심(동그라미)과 반지름(네모)을 끌어 바꿀 수 있다.</li>
+    <li><b>보간.</b> 노이즈 $x_0\sim\prior$와 데이터 $x_T\sim\pdata$를 독립으로 짝짓고 $x_t=a_tx_0+b_tx_T$로 잇는다(여기서 $T=1$). 패널 A–C는 linear 스케줄 $a_t=1-t,\ b_t=t$를 쓰고, 패널 D에서 cos/sin 스케줄과 비교한다.</li>
+    <li><b>속도.</b> 조건부 속도 $u_t=\dot a_tx_0+\dot b_tx_T$는 짝마다 정해지고, 생성에 쓰는 주변 속도 $v_t(x)=\E[u_t\mid x_t=x]$는 그 점을 지나는 조건부 속도들의 평균이다. 생성은 $\tilde x_0\sim\prior$에서 출발해 $\frac{d\tilde x_t}{dt}=v_t(\tilde x_t)$를 $t=0\to1$로 적분하는 것이다.</li>
+  </ul>
+  <p class="prose">데이터가 가우시안 혼합이면 $v_t$를 닫힌 형태로 쓸 수 있다(패널 B). 그래서 이 페이지의 그림은 모두 학습 오차가 없는 “정답 속도장”으로 그렸다. 패널 C에서 보이는 분포 오차는 오직 적분, 곧 스텝 수 때문이다(패널 B의 몬테카를로 확인처럼 표본으로 추정한 값에는 표본 오차가 따로 있다).</p>
+</section>
+
+<section id="panel-a" class="panel" aria-labelledby="a-title">
+  <p class="kicker">패널 A</p>
+  <h2 id="a-title">직선으로 배웠는데 왜 궤적은 휘는가</h2>
+  <p class="prose">flow matching은 학습할 때 짝 $(x_0,x_T)$를 직선 $x_t=(1-t)x_0+tx_T$로 잇고, 그 직선의 속도 $u_t=x_T-x_0$를 정답으로 삼는다. 짝은 무작위라서 서로 다른 직선이 <b>같은 시각에 같은 점</b>을 지나며 서로 다른 방향을 가리킨다. 한 점 $(x,t)$에 줄 수 있는 속도는 하나뿐이므로, 생성에 쓰는 장은 그 점을 지나는 조건부 속도들의 평균이 된다. 평균을 낸 장을 따라 적분한 궤적은 더 이상 직선이 아니다.</p>
+  <div class="eq">$$v_t(x)=\E\big[x_T-x_0\,\big|\,x_t=x\big],\qquad \frac{d\tilde x_t}{dt}=v_t(\tilde x_t),\quad \tilde x_0\sim\prior$$</div>
+  <div class="panel-error" role="alert"></div>
+  <div class="figs" id="a-figs">
+    <div class="fig">
+      <h3>1D 시공간: 가로가 시각 $t$, 세로가 위치</h3>
+      <canvas id="a-1d" class="plane" aria-label="1D 시공간 그림: 짝을 잇는 직선 경로와 ODE 궤적"></canvas>
+      <div class="legend">
+        <span><i style="background:#D55E00"></i>짝을 잇는 직선 경로(도착 모드 색)</span>
+        <span><i style="background:#1d1d1f"></i>같은 출발점의 ODE 궤적</span>
+        <span>배경: 시각별 분포 $p_t$</span>
+      </div>
+      <div class="controls">
+        <label>쌍 수 <input type="range" id="a-n1" min="10" max="200" step="5" value="40"><span class="val" id="a-n1v">40</span></label>
+        <label><input type="checkbox" id="a-line1" checked>직선</label>
+        <label><input type="checkbox" id="a-ode1" checked>ODE</label>
+        <button id="a-add1">1D 모드 +</button>
+        <button id="a-del1">1D 모드 −</button>
+      </div>
+      <p class="readout" id="a-read1"></p>
+    </div>
+    <div class="fig">
+      <h3>2D 평면: 직선 경로, ODE 궤적, 노이즈 공간 분할</h3>
+      <canvas id="a-2d" class="plane" aria-label="2D 평면: 직선 경로, ODE 궤적, 노이즈 공간 분할"></canvas>
+      <div class="legend">
+        <span><i style="background:#D55E00;opacity:.45"></i>직선 경로(옅게, 도착 모드 색)</span>
+        <span><i style="background:#953f00"></i>ODE 궤적(진하게, 도착 모드 색)</span>
+        <span>점선 원: prior $1\sigma, 2\sigma$</span>
+        <span id="a-time-legend" hidden><i style="background:linear-gradient(90deg,#fde725,#21918c,#440154)"></i>시각 $t=0\to1$</span>
+      </div>
+      <div class="controls">
+        <label>쌍 수 <input type="range" id="a-n2" min="10" max="300" step="10" value="80"><span class="val" id="a-n2v">80</span></label>
+        <label><input type="checkbox" id="a-line2" checked>직선</label>
+        <label><input type="checkbox" id="a-ode2" checked>ODE</label>
+        <label><input type="checkbox" id="a-basin" checked>노이즈 공간 분할</label>
+        <span class="seg"><button id="a-col-mode" aria-pressed="true">색: 도착 모드</button><button id="a-col-time" aria-pressed="false">색: 시각 $t$</button></span>
+      </div>
+      <p class="readout" id="a-read2"></p>
+    </div>
+  </div>
+  <div class="note"><b>2D 그림의 교차에 대해.</b> 2D에서 선이 겹쳐 보이는 것은 시간을 눌러 담은 투영이기 때문이다. 표본으로 뽑은 직선끼리도, ODE 궤적끼리도 “같은 시각·같은 점”에서 만나는 일은 (확률 0으로) 없다. ODE 해의 유일성이 금지하는 것이 바로 그 “같은 시각·같은 점”이고, 충돌은 한 점을 지나는 무수한 조건부 경로 수준에서 일어난다(그 부채꼴은 패널 B에서 본다). 시간 축을 펼친 왼쪽 1D 그림에서는 교차를 정확히 셀 수 있다. “색: 시각 $t$”로 바꾸면 2D에서 겹친 궤적들이 서로 다른 시각에 그 자리를 지나간다는 것을 확인할 수 있다.</div>
+  <div class="try">
+    <h3>해 볼 것</h3>
+    <ul>
+      <li>왼쪽 그림의 오른쪽 끝($t=1$)에서 모드의 중심(동그라미)이나 폭(네모)을 끌어 보라. 직선 경로는 수백 쌍이 교차하지만 ODE 궤적의 교차 수는 언제나 0이다. 대신 궤적이 휘어 모드별로 갈라진다.</li>
+      <li>오른쪽 그림의 배경을 보라. 직선 짝은 아무 노이즈나 아무 모드에 잇지만, ODE는 노이즈 공간을 모드별 영역으로 나눈다. 아래 읽기값에서 각 영역의 prior 질량이 데이터의 모드 비율과 같은지 확인하라.</li>
+      <li>툴바에서 “원형 8모드”를 골라 분할이 어떻게 바뀌는지, 원점 근처의 노이즈가 어디로 가는지 보라.</li>
+    </ul>
+  </div>
+  <div class="obs">
+    <h3>관찰과 해석</h3>
+    <p class="prose">조건부 경로가 직선이어도 평균을 내면 곡선이 된다. ODE 궤적은 서로 넘어가지 못하므로 노이즈 공간을 깔끔히 나눈다(1D에서는 순서를 보존하는 단조 사상, 곧 분위수 사상이다). 두 비율이 표본 오차 안에서 같다는 것은, 흐름이 prior를 데이터 분포로 옮긴다는 강의의 Proposition 4에서 나오는 결과 하나를 수치로 확인한 것이다(전체 확인은 검증 절의 연속 방정식). 영역 경계 근처의 노이즈는 어느 모드로 갈지 늦게 정하는데, 이것이 적은 스텝에서 문제가 된다(패널 C). 강의 Part V의 Rectify는 이렇게 얻은 결정적인 짝 $(\tilde x_0,\tilde x_1)$을 새 짝으로 다시 쓰는 것이다.</p>
+  </div>
+</section>
+
+<section id="panel-b" class="panel" aria-labelledby="b-title">
+  <p class="kicker">패널 B</p>
+  <h2 id="b-title">속도장: 주변 속도는 조건부 속도의 평균</h2>
+  <p class="prose">패널 A에서 본 “평균”을 한 점에서 직접 들여다본다. 데이터가 가우시안 혼합이면, 성분 $k$가 주어졌을 때 $(x_0,x_T,x_t)$가 결합 가우시안이라 조건부 평균을 닫힌 형태로 쓸 수 있다. 성분마다의 속도 $v_k$를 그 점이 각 성분에서 왔을 사후확률 $w_k$로 섞은 것이 주변 속도다.</p>
+  <div class="eq">$$\begin{gathered}v_t(x)=\sum_k w_k(x)\,v_k(x),\qquad w_k(x)\propto\pi_k\,\mathcal N\big(x;\,b_tm_k,\,c_k\mathbf I\big),\qquad c_k=a_t^2+b_t^2\sigma_k^2\\[4pt] v_k(x)=\dot a_t\,\E[x_0\mid x,k]+\dot b_t\,\E[x_T\mid x,k]=\dot b_t\,m_k+\frac{a_t\dot a_t+b_t\dot b_t\,\sigma_k^2}{c_k}\,\big(x-b_tm_k\big)\end{gathered}$$</div>
+  <div class="panel-error" role="alert"></div>
+  <div class="figs single" id="b-figs">
+    <div class="fig">
+      <canvas id="b-canvas" class="plane" aria-label="속도장, 입자, 탐침의 성분 속도"></canvas>
+      <div class="legend">
+        <span><i style="background:#4a4a50"></i>주변 속도장 $v_t$</span>
+        <span><i style="background:#111"></i>탐침의 $v_t(x)$</span>
+        <span><i style="background:#D55E00"></i>성분 속도 $v_k(x)$</span>
+        <span>점: 입자(정확한 ODE 위치)</span>
+      </div>
+    </div>
+    <div class="side">
+      <div class="controls">
+        <label>시각 $t$ <input type="range" id="b-t" min="0" max="1" step="0.01" value="0.25"><span class="val" id="b-tv">0.25</span></label>
+        <button id="b-play">▶ 재생</button>
+      </div>
+      <div class="controls">
+        <label><input type="checkbox" id="b-field">화살표장</label>
+        <label><input type="checkbox" id="b-particles">입자</label>
+        <label><input type="checkbox" id="b-density">밀도 $p_t$</label>
+        <label><input type="checkbox" id="b-mcon">MC 보기</label>
+      </div>
+      <div>
+        <h3 class="mini">탐침의 사후확률 $w_k(x)$</h3>
+        <div class="bars" id="b-bars"></div>
+      </div>
+      <p class="readout" id="b-v"></p>
+      <p class="readout" id="b-mc" hidden></p>
+      <div class="readout" id="b-loss" hidden>
+        <div class="lossbar" id="b-loss-bar"></div>
+        <div id="b-loss-text"></div>
+        <div class="legend"><span><i style="background:#9b9ba3"></i>줄일 수 없는 분산</span><span><i style="background:#7b3fa0"></i>후보와 평균의 거리²</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="prose">“MC 보기”는 같은 속도를 닫힌 형태 없이 다시 구한다. 데이터 표본 $x_T^{(i)}$마다 $x_t=x$가 나올 가능도 $\omega_i\propto\mathcal N(x;\,b_tx_T^{(i)},\,a_t^2\mathbf I)$로 가중치를 주고, 그 짝의 조건부 속도 $u^{(i)}$를 평균한다(자기정규화 중요도 표집). 회색 부채꼴이 이 점을 지나는 조건부 속도들이고, 주황 점선이 그 평균이다(닫힌 형태의 검은 화살표와 거의 겹친다). 보라색은 후보 속도 $f$로, 끝을 끌 수 있다. 한 점에서 조건부 손실은 정확히 두 조각으로 나뉜다(강의의 Theorem 5).</p>
+  <div class="eq">$$\E\big[\|u_t-f\|^2\,\big|\,x_t=x\big]=\underbrace{\E\big[\|u_t-v_t(x)\|^2\,\big|\,x_t=x\big]}_{f\text{와 무관: 줄일 수 없는 분산}}+\big\|f-v_t(x)\big\|^2$$</div>
+  <div class="try">
+    <h3>해 볼 것</h3>
+    <ul>
+      <li>$t$를 0 근처에 두면 사후확률 막대가 모두 $\pi_k$이고, 화살표가 모두 데이터 평균을 향한다(linear에서 $v_0(x)=\E[x_T]-x$). 아직 어느 모드로 갈지 모르는 상태다. $t$를 키우며 막대가 한쪽으로 쏠리고 화살표가 갈라지는 시점을 보라. “▶ 재생”으로 입자 흐름을 함께 볼 수 있다.</li>
+      <li>탐침(흰 동그라미)을 두 모드 사이로 옮겨 보라. 성분 속도(색 화살표)는 서로 다른 모드를 가리키고, 주변 속도(검은 화살표)는 그 가중 평균이라 짧고 어중간하다.</li>
+      <li>“MC 보기”를 켜고 보라색 후보 화살표의 끝을 끌어 보라. 조건부 손실은 후보가 평균(주황 점선)과 겹칠 때 가장 작고, 그때 남는 것이 줄일 수 없는 분산이다.</li>
+      <li>$t$를 1 가까이 올리면 ESS가 급감한다. 몬테카를로 추정이 어려워지는 구간이며, 닫힌 형태와는 무관하다.</li>
+    </ul>
+  </div>
+  <div class="obs">
+    <h3>관찰과 해석</h3>
+    <p class="prose">조건부 속도 $u_t$에 회귀하는 조건부 flow matching이 주변 속도를 배우는 이유가 위 분해다. $f$에 따라 변하는 것은 둘째 항뿐이므로 최적해는 평균 $v_t$이고, 첫째 항을 모든 점과 시각에 대해 더한 것이 $\LCFM$이 내려갈 수 없는 바닥(강의 Part V의 $V$)이다. 주변 속도는 “아직 결정하지 못한” 정도를 그대로 담는다. 사후확률이 비슷한 점에서는 성분 속도들이 서로 상쇄되어 장이 약하고 방향이 어중간하며, linear의 $t=0$에서는 모든 화살표가 데이터 평균을 가리킨다. 그래서 한 스텝짜리 Euler는 모든 샘플을 $\E[x_T]$ 한 점으로 보낸다(패널 C). 제곱 오차를 최소화하는 예측이 조건부 평균이 되는 것과 같은 원리다.</p>
+  </div>
+</section>
+
+<section id="panel-c" class="panel" aria-labelledby="c-title">
+  <p class="kicker">패널 C</p>
+  <h2 id="c-title">스텝 수와 solver: 적은 스텝에서 무엇이 무너지나</h2>
+  <p class="prose">생성은 ODE를 수치적으로 푸는 일이다. 속도장이 정확해도 스텝 수 $N$이 적으면 휘는 궤적을 직선 조각으로 따라가며 모서리를 자르고, 그 오차가 분포를 무너뜨린다. 이 패널의 속도장은 정확하므로, 보이는 오차는 모두 적분 오차다($h=1/N$).</p>
+  <div class="eq">$$\begin{gathered}\text{Euler:}\quad x_{i+1}=x_i+h\,v(x_i,t_i)\qquad(\mathrm{NFE}=N,\ \ O(h))\\[4pt] \text{Heun:}\quad \hat x=x_i+h\,v(x_i,t_i),\qquad x_{i+1}=x_i+\tfrac h2\big[v(x_i,t_i)+v(\hat x,t_{i+1})\big]\qquad(\mathrm{NFE}=2N,\ \ O(h^2))\end{gathered}$$</div>
+  <p class="prose">스텝이 아주 적을 때는 결과를 닫힌 형태로 알 수 있다. linear에서 $v_0(x)=\E[x_T]-x$이므로 1스텝 Euler는 $x_0+\big(\E[x_T]-x_0\big)=\E[x_T]$, 곧 <b>모든 샘플이 데이터 평균 한 점</b>에 떨어진다. 1스텝 Heun의 결과도 $\E[x_T]+x_0/2$로, 여전히 평균 근처다.</p>
+  <div class="panel-error" role="alert"></div>
+  <div class="figs single" id="c-figs">
+    <div class="fig">
+      <canvas id="c-canvas" class="plane" aria-label="N-스텝으로 생성한 샘플과 스텝 경로"></canvas>
+      <div class="legend">
+        <span><i style="background:#0072B2"></i>모드 안 샘플(모드 색)</span>
+        <span style="color:#c62828">× 모드 밖 샘플(모든 모드의 3σ 밖)</span>
+        <span><i style="background:#1d1d1f"></i>스텝 경로</span>
+        <span><i style="background:#8d8d95"></i>정확한 궤적</span>
+        <span style="color:#7b3fa0"><i style="background:#7b3fa0"></i>직접 찍은 $x_0$: 실선 N-스텝, 점선 정확한 궤적</span>
+      </div>
+    </div>
+    <div class="side">
+      <div class="controls">
+        <label>스텝 수 $N$ <input type="range" id="c-n" min="1" max="50" step="1" value="2"><span class="val" id="c-nv">2</span></label>
+      </div>
+      <div class="controls">
+        <span class="seg"><button id="c-euler" aria-pressed="true">Euler</button><button id="c-heun" aria-pressed="false">Heun</button></span>
+        <label><input type="checkbox" id="c-paths">스텝 경로</label>
+        <label><input type="checkbox" id="c-exact">정확한 궤적</label>
+      </div>
+      <p class="readout" id="c-read"></p>
+      <p class="readout" id="c-off"></p>
+      <div class="controls">
+        <label>그래프 y축 <select id="c-metric"><option value="sw">분포 오차 SW₂</option><option value="err">끝점 오차</option></select></label>
+        <button id="c-clear">찍은 x₀ 지우기</button>
+      </div>
+      <div id="c-plot" class="plot" role="img" aria-label="NFE에 따른 오차 그래프 (Euler, Heun)"></div>
+    </div>
+  </div>
+  <p class="prose">분포 오차는 sliced Wasserstein-2(SW₂)로 잰다. 32개 방향으로 사영해 정렬한 1D 분포끼리의 거리다. 비교 대상은 같은 노이즈에서 RK4로 거의 정확히 푼 샘플(곧 데이터 분포의 표본)이라, 그래프의 값은 이산화가 만든 분포 오차만 담는다. 끝점 오차는 같은 노이즈에서 나온 두 결과 사이의 평균 거리다.</p>
+  <div class="try">
+    <h3>해 볼 것</h3>
+    <ul>
+      <li>$N=1$, Euler: 모든 샘플이 데이터 평균 한 점에 모인다. “장애물 회피” 데이터에서는 그 점이 바로 두 모드 사이의 장애물이다. 평균 행동은 어느 쪽으로도 피하지 않는 행동이다.</li>
+      <li>$N$을 2, 3, 4로 늘리며 샘플이 모드로 갈라지는 과정을 보라. 스텝 경로(꺾은선)가 정확한 궤적(회색 곡선)의 모서리를 자르는 것이 오차의 원인이다.</li>
+      <li>그래프에서 같은 NFE의 Euler와 Heun을 비교하라. 다봉 데이터에서는 NFE 2일 때 Euler 2스텝이 Heun 1스텝보다 낫다(Heun 1스텝도 평균 근처로 가므로). 기본 프리셋에서는 NFE 4부터 Heun이 앞선다. 그런데 모드의 반지름을 0.1까지 줄이면 Euler가 NFE 8 근처까지 버틴다. “단일 가우시안”에서는 어떤가?</li>
+      <li>그림의 빈 곳을 클릭해 노이즈 $x_0$를 직접 찍어 보라(초기 조건 바꾸기). 두 모드 사이, 곧 어느 모드로 갈지 늦게 정해지는 곳에서 출발한 노이즈일수록 적은 스텝에서 엉뚱한 곳에 떨어진다.</li>
+    </ul>
+  </div>
+  <div class="obs">
+    <h3>관찰과 해석</h3>
+    <p class="prose">기본 프리셋에서 Euler의 오차는 $N\ge3$부터 NFE가 2배가 될 때마다 절반으로 줄어 이론의 기울기 −1을 따른다. Heun은 NFE가 커질수록 기울기 −2에 가까워지지만, 이 범위의 분포 오차(SW₂)에서는 대략 −1.5에 머문다(끝점 오차로 바꾸면 더 −2에 가깝다). 2차 방법의 이점이 제대로 나타나려면 스텝이 충분히 많아야 한다는 뜻이다. σ가 작은 데이터에서는 몇몇 샘플이 다른 모드로 떨어졌다 돌아오면서 곡선이 계단처럼 꺾이기도 하고, 단일 가우시안의 Heun 곡선은 오차 상수가 부호를 바꾸며 0 근처를 지나 특정 N에서 우연히 아주 작아진다. 실시간 로봇 제어처럼 NFE가 한 자릿수인 영역에서는 “모드를 고를 시간이 있느냐”가 먼저다. 궤적이 결정을 늦게 내리고 크게 휘는 데이터일수록 적은 스텝에서 손해가 크고, 첫 스텝의 모드 평균화를 벗어나지 못한 샘플은 모드 사이에 남는다.</p>
+  </div>
+</section>
+
+<section id="panel-d" class="panel" aria-labelledby="d-title">
+  <p class="kicker">패널 D</p>
+  <h2 id="d-title">스케줄 비교: 같은 도착점, 다른 길과 시간표</h2>
+  <p class="prose">보간 스케줄 $(a_t,b_t)$는 우리가 고르는 것이다. 표준인 linear $(1-t,\ t)$ 대신 cos/sin $(\cos\frac{\pi t}2,\ \sin\frac{\pi t}2)$을 쓰면 무엇이 달라질까? 놀랍게도 노이즈에서 데이터로 가는 사상은 달라지지 않는다. 같은 짝이면 $a_tx_0+b_tx_T=(a_t+b_t)\big[(1-\tau)x_0+\tau x_T\big]$, $\tau=\frac{b_t}{a_t+b_t}$이므로, 어떤 스케줄의 흐름이든 linear 흐름을 시각 $\tau(t)$로 따라가며 $\lambda_t=a_t+b_t$배 한 것이다. $\lambda_0=\lambda_1=1$이라 출발점과 도착점이 같다.</p>
+  <div class="eq">$$\tilde x^{(a,b)}_t=\lambda_t\,\tilde x^{\mathrm{lin}}_{\tau(t)},\qquad \lambda_t=a_t+b_t,\qquad \tau(t)=\frac{b_t}{a_t+b_t}$$</div>
+  <p class="prose">바뀌는 것은 가는 길의 모양과 시간표다. cos/sin에서는 $\lambda_t$가 최대 $\sqrt2$까지 커져 중간 경로가 바깥으로 부풀고, 같은 시간 간격에 움직이는 거리(그림의 시간 눈금 간격)도 다르다. 궤적이 등속 직선에서 벗어난 정도를 재는 것이 직진성 $S$(강의 Part V)이고, $S=0$이면 1스텝 Euler가 정확하다. 다만 $S$의 크기만으로 두 스케줄의 적은 스텝 우열이 정해지지는 않는다(아래 표와 그래프). $S$는 정확히 두 부분으로 나뉜다.</p>
+  <div class="eq">$$S=\int_0^1\E\big\|(\tilde x_1-\tilde x_0)-v_t(\tilde x_t)\big\|^2dt=\underbrace{\E\big[L^2-\|\tilde x_1-\tilde x_0\|^2\big]}_{\text{모양: 직선보다 긴 만큼}}+\underbrace{\E\int_0^1\big(\|v_t\|-L\big)^2dt}_{\text{시간표: 속력이 고르지 않은 만큼}},\qquad L=\int_0^1\|v_t\|\,dt$$</div>
+  <div class="panel-error" role="alert"></div>
+  <div class="figs single" id="d-figs">
+    <div class="fig">
+      <canvas id="d-canvas" class="plane" aria-label="linear와 cos/sin 스케줄의 ODE 궤적 비교"></canvas>
+      <div class="legend">
+        <span><i style="background:#0b5cad"></i>linear 궤적</span>
+        <span><i style="background:#c2410c"></i>cos/sin 궤적</span>
+        <span>점: 시간 눈금 $t=0,0.1,\dots,1$</span>
+        <span>흰 원: 도착점</span>
+        <span><i class="dash" style="color:#c2410c;background:#c2410c"></i>조건부 경로 예시(스케줄 색 점선)</span>
+        <span><i class="dash" style="color:#111;background:#111"></i>λ로 맞춘 linear(검은 점선)</span>
+      </div>
+    </div>
+    <div class="side">
+      <div class="controls">
+        <span class="seg"><button id="d-v-lin">linear</button><button id="d-v-trig">cos/sin</button><button id="d-v-both">겹쳐 보기</button></span>
+      </div>
+      <div class="controls">
+        <label><input type="checkbox" id="d-ticks">시간 눈금</label>
+        <label><input type="checkbox" id="d-align">λ로 맞추기</label>
+        <label><input type="checkbox" id="d-cond">조건부 경로 예시</label>
+      </div>
+      <div id="d-table"></div>
+    </div>
+  </div>
+  <div class="figs">
+    <div class="fig">
+      <h3>등가 확산의 계수 (강의 Part IV)</h3>
+      <div id="d-plot1" class="plot" role="img" aria-label="두 스케줄의 등가 확산 계수 g 제곱과 마이너스 f"></div>
+      <p class="cap">확산의 시계 $s=1-t$로 쓰면 $\alpha_s=b_{1-s}$, $\sigma_s=a_{1-s}$이고 $f=\dot\alpha_s/\alpha_s$, $g^2=2\sigma_s^2(\dot\sigma_s/\sigma_s-\dot\alpha_s/\alpha_s)$이다. compatibility 조건 $g^2\ge0$은 $\alpha_s/\sigma_s$가 $s$에 대해 감소한다는 것, 곧 데이터에서 prior로 갈수록 신호 대 잡음비가 줄어든다는 뜻이다. 두 스케줄 모두 모든 $s\in(0,1)$에서 $g^2>0$이고, prior 끝($s\to1$)에서 발산한다. cos/sin은 $\alpha_s^2+\sigma_s^2=1$, $g^2=-2f$로 VP 확산(DDPM의 cosine schedule 계열)과 같은 꼴이라 두 곡선이 로그 축에서 평행하다.</p>
+    </div>
+    <div class="fig">
+      <h3>같은 데이터에서 두 스케줄의 적은 스텝 성능</h3>
+      <div id="d-plot2" class="plot" role="img" aria-label="두 스케줄과 두 solver의 NFE에 따른 분포 오차"></div>
+      <p class="cap">실선 Euler, 점선 Heun. 분포 오차는 패널 C와 같은 SW₂(각 스케줄의 정확한 ODE 샘플 대비)다.</p>
+    </div>
+  </div>
+  <div class="try">
+    <h3>해 볼 것</h3>
+    <ul>
+      <li>“겹쳐 보기”에서 두 스케줄의 궤적이 같은 점에서 출발해 같은 점(흰 원)에 도착하는 것을 확인하라. “λ로 맞추기”를 켜면 linear 궤적을 $\lambda_t$배하고 시각을 $\tau(t)$로 바꾼 곡선(검은 점선)이 cos/sin 궤적과 겹친다.</li>
+      <li>시간 눈금의 간격을 비교하라. 간격이 고르지 않을수록 시간표항이 커진다.</li>
+      <li>표와 오른쪽 그래프를 보라. 기본 프리셋들에서는 cos/sin의 경로가 더 짧고(모양항), linear의 시간표가 대체로 더 고르다. Euler에서는 cos/sin이, Heun에서는 linear가 유리한 경우가 많다.</li>
+      <li>툴바에서 “단일 가우시안”을 고르고 모드의 반지름을 0.1까지 줄여 보라. 이번에는 linear가 모양과 시간표 두 항 모두에서 앞선다(cos/sin의 경로는 호가 된다).</li>
+    </ul>
+  </div>
+  <div class="obs">
+    <h3>관찰과 해석</h3>
+    <p class="prose">스케줄은 어느 노이즈가 어느 데이터로 가는지는 바꾸지 못하고, 그 길의 모양과 시간표만 바꾼다. 그래서 “어떤 스케줄이 좋은가”는 solver와 데이터에 달린 문제이고, 경로가 얼마나 휘었는지 하나로는 답할 수 없다. 강의의 “Gaussian flow matching은 확산의 PF-ODE”를 스케줄별 SDE 계수로 보면, cos/sin은 VP 확산에, linear(직선 보간)는 $f=-\frac1{1-s}$, $g^2=\frac{2s}{1-s}$인 확산에 대응한다.</p>
+  </div>
+</section>
+
+<section id="verify" class="panel" aria-labelledby="v-title">
+  <p class="kicker">검증</p>
+  <h2 id="v-title">이 페이지의 계산이 맞는가</h2>
+  <p class="prose">아래 검사는 지금 툴바에 설정된 데이터로 이 브라우저에서 바로 실행한다. (i)과 (ii)는 제안서에서 약속한 검증이다. (ii)의 몬테카를로는 닫힌 형태의 조건부 평균 공식을 쓰지 않는 독립적인 경로이고, 연속 방정식은 강의의 Proposition 4(주변 속도가 주변 분포를 만든다)를 직접 확인한다. 엔진 전체의 단위 테스트(numpy 독립 구현과의 대조 포함)는 저장소의 <code>tests/test.html</code>에 있다.</p>
+  <div class="panel-error" role="alert"></div>
+  <div class="controls"><button id="v-run">다시 실행</button><span id="v-meta"></span></div>
+  <div id="v-table"><p class="readout">계산 중…</p></div>
+</section>
+
+<section id="refs" class="panel refs" aria-labelledby="r-title">
+  <p class="kicker">참고문헌</p>
+  <h2 id="r-title">참고문헌</h2>
+  <ol>
+    <li>문태섭, Lecture 4: Flow-based perspective (v3), <i>Mathematical Principles of Diffusion Models</i>, 서울대학교, 2026 가을. (Part III flow matching, Part IV Gaussian flow matching과 PF-ODE, Part V rectified flow와 직진성)</li>
+    <li>C.-H. Lai, Y. Song, D. Kim, Y. Mitsufuji, S. Ermon, <i>The Principles of Diffusion Models</i>, arXiv:2510.21890, 2025.</li>
+    <li>Y. Lipman, R. T. Q. Chen, H. Ben-Hamu, M. Nickel, M. Le, “Flow Matching for Generative Modeling,” ICLR 2023. arXiv:2210.02747</li>
+    <li>Y. Lipman et al., “Flow Matching Guide and Code,” arXiv:2412.06264, 2024.</li>
+    <li>X. Liu, C. Gong, Q. Liu, “Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow,” ICLR 2023. arXiv:2209.03003</li>
+    <li>M. S. Albergo, E. Vanden-Eijnden, “Building Normalizing Flows with Stochastic Interpolants,” ICLR 2023. arXiv:2209.15571</li>
+    <li>Y. Song, J. Sohl-Dickstein, D. P. Kingma, A. Kumar, S. Ermon, B. Poole, “Score-Based Generative Modeling through Stochastic Differential Equations,” ICLR 2021. arXiv:2011.13456</li>
+    <li>D. P. Kingma, T. Salimans, B. Poole, J. Ho, “Variational Diffusion Models,” NeurIPS 2021. arXiv:2107.00630</li>
+    <li>T. Karras, M. Aittala, T. Aila, S. Laine, “Elucidating the Design Space of Diffusion-Based Generative Models,” NeurIPS 2022. arXiv:2206.00364</li>
+    <li>A. Nichol, P. Dhariwal, “Improved Denoising Diffusion Probabilistic Models,” ICML 2021. arXiv:2102.09672</li>
+    <li>K. Black et al., “π0: A Vision-Language-Action Flow Model for General Robot Control,” RSS 2025. arXiv:2410.24164</li>
+    <li>NVIDIA (J. Bjorck et al.), “GR00T N1: An Open Foundation Model for Generalist Humanoid Robots,” arXiv:2503.14734, 2025.</li>
+  </ol>
+</section>
+
+</main>
+
+<footer>
+  모든 계산은 브라우저에서 닫힌 형태로 이루어집니다(신경망·서버 없음). 수식 렌더링 KaTeX, 그래프 Plotly.js.
+  소스 코드: <a href="https://github.com/mang330/2026-2-flow-matching-viz">GitHub 저장소</a>
+</footer>
+<div id="perf" hidden></div>
+
+<script src="vendor/katex/katex.min.js?v=1"></script>
+<script src="vendor/katex/contrib/auto-render.min.js?v=1"></script>
+<script src="vendor/plotly/plotly-basic.min.js?v=1"></script>
+<script src="js/flow.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+<script src="js/plane.js?v=1"></script>
+<script src="js/panel-a.js?v=1"></script>
+<script src="js/panel-b.js?v=1"></script>
+<script src="js/panel-c.js?v=1"></script>
+<script src="js/panel-d.js?v=1"></script>
+<script src="js/verify.js?v=1"></script>
+<script src="js/main.js?v=1"></script>
+</body>
+</html>

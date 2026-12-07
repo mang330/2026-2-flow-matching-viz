@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>flow.js tests</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Consolas, monospace; margin: 16px; background: #fff; color: #222; }
+  .pass { color: #0a6b2e; }
+  .fail { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>flow.js 엔진 테스트</h1>
+<p>기준값은 <code>tests/reference.py</code>(numpy 독립 구현)가 만든 <code>tests/fixtures.js</code>입니다.</p>
+<pre id="out">running…</pre>
+<script src="../js/flow.js"></script>
+<script src="fixtures.js"></script>
+<script src="test.js"></script>
+</body>
+</html>
