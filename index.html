@@ -12,7 +12,7 @@
   window.addEventListener('error', function (e) { window.__errors.push('early: ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
 </script>
 <link rel="stylesheet" href="vendor/katex/katex.min.css?v=1">
-<link rel="stylesheet" href="css/style.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
       <button id="reseed" title="prior·데이터 표본 다시 뽑기 (난수 시드 변경)">표본 다시 뽑기</button>
     </div>
     <nav aria-label="패널 바로가기">
-      <a href="#intro">개요</a><a href="#a-figs" title="A. 직선 경로와 ODE 궤적">A</a><a href="#b-figs" title="B. 속도장">B</a><a href="#c-figs" title="C. 스텝 수와 solver">C</a><a href="#d-figs" title="D. 스케줄 비교">D</a><a href="#v-figs" title="검증 결과 표">검증</a>
+      <a href="#intro">개요</a><a href="#a-figs" title="A. 직선 경로와 ODE 궤적">A</a><a href="#b-figs" title="B. 속도장">B</a><a href="#c-figs" title="C. 스텝 수와 solver">C</a><a href="#d-figs" title="D. 스케줄 비교">D</a><a href="#verify">검증</a>
     </nav>
   </div>
 </div>
@@ -281,17 +281,17 @@
 </section>
 
 <section id="verify" class="panel" aria-labelledby="v-title">
-  <h2 id="v-title">검증</h2>
-  <ul class="pts">
-    <li>검사 데이터: (i) 고정된 단일 가우시안, 나머지는 현재 데이터</li>
-    <li>(ii) MC: 닫힌 형태 공식을 쓰지 않는 별도 계산</li>
-    <li>엔진 단위 테스트: 저장소의 <code>tests/test.html</code></li>
-  </ul>
-  <div class="panel-error" role="alert"></div>
-  <div id="v-figs">
+  <details id="v-fold">
+    <summary><h2 id="v-title">검증</h2><span id="v-badge">계산 중…</span></summary>
+    <ul class="pts">
+      <li>검사 데이터: (i) 고정된 단일 가우시안, 나머지는 현재 데이터</li>
+      <li>(ii) MC: 닫힌 형태 공식을 쓰지 않는 별도 계산</li>
+      <li>엔진 단위 테스트: 저장소의 <code>tests/test.html</code></li>
+    </ul>
     <div class="controls"><button id="v-run">다시 실행</button><span id="v-meta"></span></div>
     <div id="v-table"><p class="readout">계산 중…</p></div>
-  </div>
+  </details>
+  <div class="panel-error" role="alert"></div>
 </section>
 
 </main>
@@ -305,14 +305,14 @@
 <script src="vendor/katex/katex.min.js?v=1"></script>
 <script src="vendor/katex/contrib/auto-render.min.js?v=1"></script>
 <script src="vendor/plotly/plotly-basic.min.js?v=1"></script>
-<script src="js/flow.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
-<script src="js/plane.js?v=5"></script>
-<script src="js/panel-a.js?v=5"></script>
-<script src="js/panel-b.js?v=5"></script>
-<script src="js/panel-c.js?v=5"></script>
-<script src="js/panel-d.js?v=5"></script>
-<script src="js/verify.js?v=5"></script>
-<script src="js/main.js?v=5"></script>
+<script src="js/flow.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
+<script src="js/plane.js?v=6"></script>
+<script src="js/panel-a.js?v=6"></script>
+<script src="js/panel-b.js?v=6"></script>
+<script src="js/panel-c.js?v=6"></script>
+<script src="js/panel-d.js?v=6"></script>
+<script src="js/verify.js?v=6"></script>
+<script src="js/main.js?v=6"></script>
 </body>
 </html>

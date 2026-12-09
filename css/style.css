@@ -86,6 +86,16 @@ section { scroll-margin-top: calc(var(--toolbar-h) + 12px); }
 details.more { margin: 12px 0 0; font-size: .95rem; color: var(--ink-2); }
 details.more > summary { cursor: pointer; width: fit-content; color: var(--accent); }
 details.more > p { max-width: 75ch; margin: 6px 0; }
+/* 검증 절: 접어 두고 제목 줄에 통과 수만 */
+#v-fold > summary { display: flex; align-items: baseline; gap: 14px; cursor: pointer; list-style: none; }
+#v-fold > summary::-webkit-details-marker { display: none; }
+#v-fold > summary::before { content: '▶'; font-size: .8rem; color: var(--navy); align-self: center; }
+#v-fold[open] > summary::before { content: '▼'; }
+#v-fold > summary h2 { font-size: 1.55rem; margin: 0; color: var(--navy); }
+#v-fold[open] > summary { margin-bottom: 8px; }
+#v-badge { font-weight: 700; font-size: 1.05rem; color: var(--ink-3); }
+#v-badge.ok { color: var(--ok); }
+#v-badge.warn { color: var(--warn); }
 .pts { max-width: 75ch; margin: 8px 0; padding-left: 1.3em; }
 ul.cap { padding-left: 1.3em; }
 .pts li, ul.cap li { margin: 3px 0; }
@@ -125,9 +135,7 @@ h3.mini { font-size: .92rem; margin: 0 0 4px; color: var(--ink-2); }
 .lossbar { display: flex; height: 14px; border-radius: var(--radius); overflow: hidden; background: var(--track); margin: 2px 0 6px; }
 .lossbar span { display: block; height: 100%; }
 .plot { width: 100%; height: 300px; min-width: 0; }
-.figs[id], #v-figs { scroll-margin-top: calc(var(--toolbar-h) + 10px); }
-/* 검증 표는 보일 때 계산한다. 계산 전에도 표 높이만큼 자리를 잡아 두어 툴바 이동이 끝에서 멈추지 않게 한다 */
-#v-table:has(> p.readout) { min-height: 28rem; }
+.figs[id] { scroll-margin-top: calc(var(--toolbar-h) + 10px); }
 .bars { display: flex; flex-direction: column; gap: 4px; }
 .bars .row { display: grid; grid-template-columns: 2.2em 1fr 3.4em; align-items: center; gap: 6px; font-size: .88rem; font-variant-numeric: tabular-nums; }
 .bars .track { height: 12px; background: var(--track); border-radius: var(--radius); overflow: hidden; }

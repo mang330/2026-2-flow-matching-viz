@@ -175,8 +175,10 @@
     }
     html += '</tbody></table>';
     App.$('#v-table').innerHTML = html;
-    App.$('#v-meta').innerHTML = '<b>' + npass + ' / ' + rows.length + ' 통과</b> · 데이터: ' + meta.data + ' · ' +
-      (meta.ms / 1000).toFixed(2) + '초';
+    const badge = App.$('#v-badge'); // 접힌 제목 줄에는 통과 수만
+    badge.textContent = npass + ' / ' + rows.length + ' 통과';
+    badge.className = npass === rows.length ? 'ok' : 'warn';
+    App.$('#v-meta').textContent = '데이터: ' + meta.data + ' · ' + (meta.ms / 1000).toFixed(2) + '초';
     App.renderMath(App.$('#v-table'));
   };
 
