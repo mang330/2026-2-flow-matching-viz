@@ -44,7 +44,7 @@
 
 <section id="intro" class="panel">
   <h2>개요</h2>
-  <p class="prose">π0, GR00T N1 같은 VLA 모델은 flow matching으로 로봇 행동을 생성하고 적은 스텝으로 샘플링한다. 행동 분포는 모드가 여러 개일 수 있다(예: 장애물을 왼쪽 또는 오른쪽으로 회피).</p>
+  <p class="prose">π0, GR00T N1 같은 로봇 VLA 모델은 flow matching으로 행동을 생성한다. 노이즈에서 출발해 속도장을 따라 ODE를 풀면 행동이 나오고, 로봇은 빠르게 반응해야 해서 이 ODE를 적은 스텝으로 푼다(π0는 10스텝). 같은 상황에서 가능한 행동이 여러 개일 수도 있다. 장애물을 왼쪽으로도 오른쪽으로도 피할 수 있으면 행동 분포에 모드가 두 개 생긴다.</p>
   <div class="eq">$$x_t=a_tx_0+b_tx_T,\qquad v_t(x)=\E\big[\dot a_tx_0+\dot b_tx_T\,\big|\,x_t=x\big],\qquad \frac{d\tilde x_t}{dt}=v_t(\tilde x_t)$$</div>
   <ul class="pts">
     <li>노이즈 $x_0\sim\mathcal N(0,\mathbf I)$. 데이터 $x_T$ ($T=1$): 2D 가우시안 혼합 $\sum_k\pi_k\mathcal N(m_k,\sigma_k^2\mathbf I)$, 기본은 좌우 두 모드(‘장애물 회피’)</li>
