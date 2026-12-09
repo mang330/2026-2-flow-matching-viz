@@ -458,7 +458,7 @@
   }
 
   // 수렴 차수: 스텝을 N → 2N으로 늘릴 때 샘플별 오차 비 log2(e_N / e_2N)의 중앙값.
-  // (평균 오차로 재면 다른 모드로 떨어진 소수 샘플의 큰 오차가 지배해 차수가 흔들린다.)
+  // (평균 오차로 재면 오차가 큰 소수 샘플이 지배해 차수가 흔들린다.)
   function convergenceOrder(g, sch, x0, method, N, ref) {
     const e1 = integrate(g, sch, x0, N, method), e2 = integrate(g, sch, x0, 2 * N, method);
     const n = x0.length >> 1, s = [];

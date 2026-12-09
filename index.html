@@ -12,7 +12,7 @@
   window.addEventListener('error', function (e) { window.__errors.push('early: ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
 </script>
 <link rel="stylesheet" href="vendor/katex/katex.min.css?v=1">
-<link rel="stylesheet" href="css/style.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
 
@@ -53,6 +53,7 @@
     <li>속도장 $v_t$: 닫힌 형태로 계산 (신경망 학습 없음)</li>
     <li>스케줄: linear $a_t=1-t$, $b_t=t$ (패널 D는 cos/sin과 비교)</li>
     <li>조작: 2D 그림의 원(모드 중심)과 네모(σ)를 드래그</li>
+    <li>제목: 강의 Lecture 4의 슬라이드 제목에서 따옴. 강의의 가우시안 예를 2D 가우시안 혼합으로 확장</li>
   </ul>
 </section>
 
@@ -60,7 +61,7 @@
   <h2 id="a-title">A. 직선 경로와 ODE 궤적</h2>
   <ul class="pts">
     <li>직선 경로: 학습 때 노이즈 $x_0$와 데이터 $x_T$를 무작위로 짝지어 이은 선. 서로 교차함</li>
-    <li>ODE 궤적: 속도 $v_t(x)=\E[x_T-x_0\mid x_t=x]$(그 점을 지나는 직선들의 속도 평균)를 따라간 곡선. 서로 교차하지 않음</li>
+    <li>ODE 궤적: 속도 $v_t(x)=\E[x_T-x_0\mid x_t=x]$(그 점을 지나는 직선들의 속도 평균)를 따라간 곡선. 서로 교차하지 않음 (ODE 해의 유일성)</li>
   </ul>
   <div class="panel-error" role="alert"></div>
   <div class="figs" id="a-figs">
@@ -102,7 +103,7 @@
   </div>
   <ul class="cap">
     <li>선 색: 도착 모드 (1D의 ODE 궤적은 검정)</li>
-    <li>2D 배경: 도착 모드별로 나눈 노이즈 공간. 영역별 prior 질량 = 데이터의 모드 비율 (강의 Proposition 4)</li>
+    <li>2D 배경: 도착 모드별로 나눈 노이즈 공간. 영역별 prior 질량 = 같은 모드 영역에 드는 데이터 표본 비율 (강의 Proposition 4)</li>
     <li>교차 수: 1D 그림(시간 축 있음)에서 셈. 2D에서 겹치는 ODE 궤적은 같은 위치를 다른 시각에 지남</li>
     <li>1D 데이터: 툴바와 별개. 오른쪽 끝 원·네모 드래그, ‘1D 모드 ±’로 추가·삭제</li>
   </ul>
@@ -159,7 +160,7 @@
   <div class="eq">$$\E\big[\|u_t-f\|^2\,\big|\,x_t=x\big]=\E\big[\|u_t-v_t(x)\|^2\,\big|\,x_t=x\big]+\|f-v_t(x)\|^2$$</div>
   <details class="more">
     <summary>수식: 성분 속도와 MC 계산</summary>
-    <p>성분 $k$가 주어지면 $(x_0,x_T,x_t)$는 결합 가우시안이고, 조건부 평균은 다음과 같다.</p>
+    <p>성분 $k$가 주어지면 $(x_0,x_T,x_t)$는 결합 가우시안이다. 강의 Lemma 6(결합 가우시안의 조건부 평균)으로 $\E[x_0\mid x,k]=\frac{a_t}{c_k}(x-b_tm_k)$, $\E[x_T\mid x,k]=m_k+\frac{b_t\sigma_k^2}{c_k}(x-b_tm_k)$ ($c_k=a_t^2+b_t^2\sigma_k^2$)이고, $v_k=\dot a_t\E[x_0\mid x,k]+\dot b_t\E[x_T\mid x,k]$는 다음과 같다.</p>
     <div class="eq">$$v_k(x)=\dot b_t\,m_k+\frac{a_t\dot a_t+b_t\dot b_t\,\sigma_k^2}{a_t^2+b_t^2\sigma_k^2}\,\big(x-b_tm_k\big)$$</div>
     <ul class="pts">
       <li>MC: $v_k$ 공식을 쓰지 않는 별도 계산. 데이터 표본 $x_T^{(i)}$마다 가중치 $\omega_i\propto\mathcal N(x;\,b_tx_T^{(i)},\,a_t^2\mathbf I)$를 주고 조건부 속도 $u^{(i)}$를 평균 (자기정규화 중요도 표집)</li>
@@ -215,6 +216,8 @@
     <div class="eq">$$\text{Euler: } x_{i+1}=x_i+h\,v(x_i,t_i),\qquad \text{Heun: } x_{i+1}=x_i+\tfrac h2\big[v(x_i,t_i)+v\big(x_i+h\,v(x_i,t_i),\,t_{i+1}\big)\big],\qquad h=\tfrac1N$$</div>
     <ul class="pts">
       <li>이론 차수: Euler $O(h)$, Heun $O(h^2)$</li>
+      <li>1스텝 Heun(linear): $v_1(x)=x$이므로 $x_0+\frac12\big[(\E[x_T]-x_0)+\E[x_T]\big]=\E[x_T]+x_0/2$</li>
+      <li>Heun의 SW₂ 기울기(장애물 회피): NFE 6–50 약 −1.5, NFE 50–400 약 −1.86. 끝점 오차의 샘플별 차수 중앙값은 1.93 (검증 표)</li>
       <li>SW₂: 같은 노이즈를 RK4 100스텝으로 푼 샘플(1,000개)과의 sliced Wasserstein-2 거리 (방향 32개)</li>
       <li>끝점 오차: 같은 노이즈에서 출발한 $N$스텝 결과와 RK4 기준해 사이 거리의 평균</li>
     </ul>
@@ -227,8 +230,8 @@
   <div class="eq">$$\tilde x^{\cos/\sin}_t=\lambda_t\,\tilde x^{\mathrm{lin}}_{\tau(t)},\qquad \lambda_t=a_t+b_t,\qquad \tau(t)=\frac{b_t}{a_t+b_t}$$</div>
   <ul class="pts">
     <li>같은 것: 도착점. $\lambda_0=\lambda_1=1$이라 같은 노이즈는 같은 데이터 점에 도착</li>
-    <li>다른 것: 경로의 모양, 시간에 따른 속력. 표의 직진성 $S$(강의 Part V) = 모양항 + 시간표항</li>
-    <li>$S$와 오차: $S=0$이면 1스텝 Euler가 정확. 장애물 회피 데이터에서는 $S$가 linear 쪽이 작지만, Euler NFE 4의 오차는 cos/sin 쪽이 작음 (‘적은 스텝 오차 비교’ 그래프)</li>
+    <li>다른 것: 경로의 모양, 시간에 따른 속력. 표의 직진성 $S$(강의 Part V의 정의) = 모양항 + 시간표항 (분해는 직접 유도, ‘수식’ 참고)</li>
+    <li>$S$와 오차: $S=0$이면 1스텝 Euler가 정확. 장애물 회피 데이터에서는 $S$가 linear 쪽이 작지만, Euler NFE 4의 SW₂는 cos/sin 쪽이 작음 (0.27 대 0.30, ‘적은 스텝 오차 비교’ 그래프)</li>
   </ul>
   <div class="panel-error" role="alert"></div>
   <div class="figs single" id="d-figs">
@@ -271,6 +274,8 @@
     <summary>수식: 직진성 S와 등가 확산</summary>
     <div class="eq">$$S=\int_0^1\E\big\|(\tilde x_1-\tilde x_0)-v_t(\tilde x_t)\big\|^2dt=\underbrace{\E\big[L^2-\|\tilde x_1-\tilde x_0\|^2\big]}_{\text{모양}}+\underbrace{\E\int_0^1\big(\|v_t\|-L\big)^2dt}_{\text{시간표}},\qquad L=\int_0^1\|v_t\|\,dt$$</div>
     <ul class="pts">
+      <li>분해(직접 유도): 궤적마다 $\int_0^1\|v_t\|^2dt-\|\tilde x_1-\tilde x_0\|^2=\int_0^1\|v_t-(\tilde x_1-\tilde x_0)\|^2dt$ (강의 Lemma 9 증명의 분산 항등식). 같은 항등식을 속력 $\|v_t\|$에 쓰면 $\int_0^1\|v_t\|^2dt=L^2+\int_0^1(\|v_t\|-L)^2dt$</li>
+      <li>스케줄 변환: $v^{\cos/\sin}_t(y)=\frac{\dot\lambda_t}{\lambda_t}y+\lambda_t\dot\tau_t\,v^{\mathrm{lin}}_{\tau(t)}(y/\lambda_t)$이므로 $\lambda_t\tilde x^{\mathrm{lin}}_{\tau(t)}$가 cos/sin ODE의 해</li>
       <li>등가 확산: $\alpha_s=b_{1-s}$, $\sigma_s=a_{1-s}$, $f=\dot\alpha_s/\alpha_s$, $g^2=2\sigma_s^2(\dot\sigma_s/\sigma_s-\dot\alpha_s/\alpha_s)$</li>
       <li>linear: $f=-\frac1{1-s}$, $g^2=\frac{2s}{1-s}$</li>
       <li>$g^2\ge0$ ⇔ $\alpha_s/\sigma_s$가 $s$에 대해 감소 (compatibility 조건)</li>
@@ -319,14 +324,14 @@
 <script src="vendor/katex/katex.min.js?v=1"></script>
 <script src="vendor/katex/contrib/auto-render.min.js?v=1"></script>
 <script src="vendor/plotly/plotly-basic.min.js?v=1"></script>
-<script src="js/flow.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
-<script src="js/plane.js?v=3"></script>
-<script src="js/panel-a.js?v=3"></script>
-<script src="js/panel-b.js?v=3"></script>
-<script src="js/panel-c.js?v=3"></script>
-<script src="js/panel-d.js?v=3"></script>
-<script src="js/verify.js?v=3"></script>
-<script src="js/main.js?v=3"></script>
+<script src="js/flow.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
+<script src="js/plane.js?v=4"></script>
+<script src="js/panel-a.js?v=4"></script>
+<script src="js/panel-b.js?v=4"></script>
+<script src="js/panel-c.js?v=4"></script>
+<script src="js/panel-d.js?v=4"></script>
+<script src="js/verify.js?v=4"></script>
+<script src="js/main.js?v=4"></script>
 </body>
 </html>
