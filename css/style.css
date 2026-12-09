@@ -81,6 +81,10 @@ section { scroll-margin-top: calc(var(--toolbar-h) + 12px); }
 details.more { margin: 12px 0 0; font-size: .95rem; color: var(--ink-2); }
 details.more > summary { cursor: pointer; width: fit-content; }
 details.more > p { max-width: 75ch; margin: 6px 0; }
+.pts { max-width: 75ch; margin: 8px 0; padding-left: 1.3em; }
+ul.cap { padding-left: 1.3em; }
+.pts li, ul.cap li { margin: 3px 0; }
+.prose, .pts, .cap, details.more { word-break: keep-all; overflow-wrap: break-word; }
 
 /* ── 그림 + 조작 ── */
 .figs { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 16px 0 8px; }

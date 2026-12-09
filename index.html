@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Straight Conditionals, Curved Trajectories</title>
-<meta name="description" content="2D 가우시안 혼합에서 flow matching의 궤적과 적은 스텝 샘플링을 닫힌 형태의 속도장으로 보여 주는 인터랙티브 시각화">
+<meta name="description" content="flow matching의 궤적과 적은 스텝 샘플링 시각화 (2D 가우시안 혼합, 닫힌 형태 속도장)">
 <link rel="icon" href="data:,">
 <script>
   // 다른 스크립트보다 먼저: 오류를 모아 두었다가 테스트와 화면 표시에 쓴다
@@ -12,7 +12,7 @@
   window.addEventListener('error', function (e) { window.__errors.push('early: ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
 </script>
 <link rel="stylesheet" href="vendor/katex/katex.min.css?v=1">
-<link rel="stylesheet" href="css/style.css?v=2">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 
@@ -32,7 +32,7 @@
       <button id="mode-add" title="모드 하나 추가">모드 +</button>
       <button id="mode-del" title="마지막 모드 삭제">모드 −</button>
       <button id="mode-reset" title="고른 프리셋으로 되돌리기">초기화</button>
-      <button id="reseed" title="prior 표본(초기 조건) 다시 뽑기">표본 다시 뽑기</button>
+      <button id="reseed" title="prior·데이터 표본 다시 뽑기 (난수 시드 변경)">표본 다시 뽑기</button>
     </div>
     <nav aria-label="패널 바로가기">
       <a href="#intro">개요</a><a href="#a-figs" title="A. 직선 경로와 ODE 궤적">A</a><a href="#b-figs" title="B. 속도장">B</a><a href="#c-figs" title="C. 스텝 수와 solver">C</a><a href="#d-figs" title="D. 스케줄 비교">D</a><a href="#verify">검증</a>
@@ -44,14 +44,24 @@
 
 <section id="intro" class="panel">
   <h2>개요</h2>
-  <p class="prose">π0, GR00T N1 같은 VLA 모델은 flow matching으로 로봇 행동을 생성하며, 적은 스텝으로 샘플링한다. 행동 분포는 장애물을 왼쪽 또는 오른쪽으로 피하는 경우처럼 봉우리가 여럿일 수 있다. 이 페이지는 이 상황을 2D 가우시안 혼합으로 단순화하고, 학습한 신경망 대신 닫힌 형태로 계산한 속도장을 쓴다.</p>
+  <p class="prose">π0, GR00T N1 같은 VLA 모델은 flow matching으로 로봇 행동을 생성하고 적은 스텝으로 샘플링한다. 행동 분포는 모드가 여러 개일 수 있다(예: 장애물을 왼쪽 또는 오른쪽으로 회피).</p>
   <div class="eq">$$x_t=a_tx_0+b_tx_T,\qquad v_t(x)=\E\big[\dot a_tx_0+\dot b_tx_T\,\big|\,x_t=x\big],\qquad \frac{d\tilde x_t}{dt}=v_t(\tilde x_t)$$</div>
-  <p class="prose">$x_0\sim\mathcal N(0,\mathbf I)$는 노이즈, $x_T\sim\sum_k\pi_k\mathcal N(m_k,\sigma_k^2\mathbf I)$는 데이터다($T=1$). 샘플은 노이즈에서 출발해 위 ODE를 $t=0$부터 1까지 풀어 얻는다. 패널 A–C는 linear 스케줄 $a_t=1-t$, $b_t=t$를 쓴다. 모든 2D 그림에서 모드의 중심(원)과 σ(네모)를 끌어 데이터를 바꿀 수 있다.</p>
+  <ul class="pts">
+    <li>데이터 $x_T$ ($T=1$): 2D 가우시안 혼합 $\sum_k\pi_k\mathcal N(m_k,\sigma_k^2\mathbf I)$. 기본 프리셋 ‘장애물 회피’: 왼쪽·오른쪽 두 모드</li>
+    <li>노이즈 $x_0$: $\mathcal N(0,\mathbf I)$</li>
+    <li>샘플: $x_0$에서 출발해 ODE를 $t=0\to1$로 적분</li>
+    <li>속도장 $v_t$: 닫힌 형태로 계산 (신경망 학습 없음)</li>
+    <li>스케줄: linear $a_t=1-t$, $b_t=t$ (패널 D는 cos/sin과 비교)</li>
+    <li>조작: 2D 그림의 원(모드 중심)과 네모(σ)를 드래그</li>
+  </ul>
 </section>
 
 <section id="panel-a" class="panel" aria-labelledby="a-title">
   <h2 id="a-title">A. 직선 경로와 ODE 궤적</h2>
-  <p class="prose">학습에서는 노이즈 $x_0$와 데이터 $x_T$를 무작위로 짝지어 직선으로 잇는다. 그래서 한 점을 여러 직선이 서로 다른 방향으로 지난다. 생성에 쓰는 속도 $v_t(x)=\E[x_T-x_0\mid x_t=x]$는 그 방향들의 평균이고, 이 속도를 따라간 ODE 궤적은 서로 교차하지 않고 휜다.</p>
+  <ul class="pts">
+    <li>직선 경로: 학습 때 노이즈 $x_0$와 데이터 $x_T$를 무작위로 짝지어 이은 선. 서로 교차함</li>
+    <li>ODE 궤적: 속도 $v_t(x)=\E[x_T-x_0\mid x_t=x]$(그 점을 지나는 직선들의 속도 평균)를 따라간 곡선. 서로 교차하지 않음</li>
+  </ul>
   <div class="panel-error" role="alert"></div>
   <div class="figs" id="a-figs">
     <div class="fig">
@@ -77,7 +87,7 @@
       <div class="legend">
         <span><i style="background:#D55E00;opacity:.45"></i>직선 경로</span>
         <span><i style="background:#953f00"></i>ODE 궤적</span>
-        <span>점선 원: prior $1\sigma, 2\sigma$</span>
+        <span>회색 점선 원: prior $1\sigma, 2\sigma$</span>
         <span id="a-time-legend" hidden><i style="background:linear-gradient(90deg,#fde725,#21918c,#440154)"></i>시각 $t=0\to1$</span>
       </div>
       <div class="controls">
@@ -90,13 +100,22 @@
       <p class="readout" id="a-read2"></p>
     </div>
   </div>
-  <p class="cap">1D 그림은 툴바와 별개인 1D 데이터를 쓴다. 선의 색은 도착하는 모드다. 2D 그림에서 선이 겹쳐 보이는 것은 시간 축이 빠진 투영이기 때문이고, 교차는 시간 축이 있는 1D 그림에서 센다. 2D 배경은 노이즈 공간을 도착 모드별로 나눈 것이다. 영역별 prior 질량은 데이터의 모드 비율과 같아야 한다(강의 Proposition 4).</p>
+  <ul class="cap">
+    <li>선 색: 도착 모드 (1D의 ODE 궤적은 검정)</li>
+    <li>2D 배경: 도착 모드별로 나눈 노이즈 공간. 영역별 prior 질량 = 데이터의 모드 비율 (강의 Proposition 4)</li>
+    <li>교차 수: 1D 그림(시간 축 있음)에서 셈. 2D에서 겹치는 ODE 궤적은 같은 위치를 다른 시각에 지남</li>
+    <li>1D 데이터: 툴바와 별개. 오른쪽 끝 원·네모 드래그, ‘1D 모드 ±’로 추가·삭제</li>
+  </ul>
 </section>
 
 <section id="panel-b" class="panel" aria-labelledby="b-title">
   <h2 id="b-title">B. 속도장</h2>
-  <p class="prose">탐침(흰 원) 위치의 속도 $v_t(x)$는 각 성분의 속도 $v_k(x)$를 사후확률 $w_k(x)$로 가중 평균한 값이다. $t=0$에서는 사후확률이 모두 $\pi_k$이고 $v_t$ 화살표(회색, 검은색)가 모두 데이터 평균을 향한다. $t$가 커지면 사후확률이 한 성분으로 쏠리고 화살표가 갈라진다.</p>
   <div class="eq">$$v_t(x)=\sum_k w_k(x)\,v_k(x),\qquad w_k(x)\propto\pi_k\,\mathcal N\big(x;\,b_tm_k,\,(a_t^2+b_t^2\sigma_k^2)\,\mathbf I\big)$$</div>
+  <ul class="pts">
+    <li>$v_k$: 성분 $k$의 속도, $w_k$: 사후확률(막대). 탐침(검은 테두리 흰 원): 드래그로 이동</li>
+    <li>$t=0$: $w_k=\pi_k$. $v_t$ 화살표(회색, 검은색)가 모두 데이터 평균 $\E[x_T]$를 향함</li>
+    <li>$t$ 증가: $w_k$가 한 성분으로 쏠림. 화살표가 갈라짐</li>
+  </ul>
   <div class="panel-error" role="alert"></div>
   <div class="figs single" id="b-figs">
     <div class="fig">
@@ -104,7 +123,7 @@
       <div class="legend">
         <span><i style="background:#4a4a50"></i>$v_t$ 화살표장</span>
         <span><i style="background:#111"></i>탐침의 $v_t(x)$</span>
-        <span><i style="background:#D55E00"></i>성분 속도 $v_k(x)$</span>
+        <span><i style="background:#D55E00"></i>성분 속도 $v_k(x)$(모드 색)</span>
         <span>점: 입자</span>
       </div>
     </div>
@@ -132,19 +151,30 @@
       </div>
     </div>
   </div>
-  <p class="cap">MC 보기를 켜면 이 점을 지나는 조건부 속도 $u_t$(회색)와 그 평균(주황 점선)을 데이터 표본으로 구해 그린다. 평균은 닫힌 형태로 계산한 $v_t(x)$(검은 화살표)와 거의 겹친다. 보라색 후보 $f$의 끝을 끌어 보면 조건부 손실은 $f$가 평균(주황 점선)과 겹칠 때 가장 작다(강의 Theorem 5).</p>
+  <ul class="cap">
+    <li>MC 보기: 조건부 속도 $u_t$(탐침에서 나가는 회색 부채꼴)와 그 평균(주황 점선)</li>
+    <li>평균: 데이터 표본으로 계산. ESS(유효 표본 수)가 크면 닫힌 형태 $v_t(x)$(검은 화살표)와 거의 겹침</li>
+    <li>보라색 후보 $f$: 끝을 드래그. 조건부 손실은 $f$가 주황 점선과 겹칠 때 최소 (강의 Theorem 5)</li>
+  </ul>
   <div class="eq">$$\E\big[\|u_t-f\|^2\,\big|\,x_t=x\big]=\E\big[\|u_t-v_t(x)\|^2\,\big|\,x_t=x\big]+\|f-v_t(x)\|^2$$</div>
   <details class="more">
     <summary>수식: 성분 속도와 MC 계산</summary>
-    <p>성분 $k$가 주어지면 $(x_0,x_T,x_t)$가 결합 가우시안이므로 조건부 평균을 닫힌 형태로 쓸 수 있다.</p>
+    <p>성분 $k$가 주어지면 $(x_0,x_T,x_t)$는 결합 가우시안이고, 조건부 평균은 다음과 같다.</p>
     <div class="eq">$$v_k(x)=\dot b_t\,m_k+\frac{a_t\dot a_t+b_t\dot b_t\,\sigma_k^2}{a_t^2+b_t^2\sigma_k^2}\,\big(x-b_tm_k\big)$$</div>
-    <p>MC는 이 공식을 쓰지 않는다. 데이터 표본 $x_T^{(i)}$마다 가중치 $\omega_i\propto\mathcal N(x;\,b_tx_T^{(i)},\,a_t^2\mathbf I)$를 주고 조건부 속도 $u^{(i)}$를 평균한다(자기정규화 중요도 표집). $t\ge0.98$에서는 $a_t$가 너무 작아 계산하지 않는다.</p>
+    <ul class="pts">
+      <li>MC: $v_k$ 공식을 쓰지 않는 별도 계산. 데이터 표본 $x_T^{(i)}$마다 가중치 $\omega_i\propto\mathcal N(x;\,b_tx_T^{(i)},\,a_t^2\mathbf I)$를 주고 조건부 속도 $u^{(i)}$를 평균 (자기정규화 중요도 표집)</li>
+      <li>$t\ge0.98$: $a_t$가 너무 작아 MC를 계산하지 않음</li>
+    </ul>
   </details>
 </section>
 
 <section id="panel-c" class="panel" aria-labelledby="c-title">
   <h2 id="c-title">C. 스텝 수와 solver</h2>
-  <p class="prose">속도장에 학습 오차가 없으므로 이 패널의 오차는 모두 ODE를 $N$스텝으로 푼 적분 오차다. linear에서 1스텝 Euler의 결과는 $x_0+v_0(x_0)=\E[x_T]$라서 모든 샘플이 데이터 평균 한 점에 모인다. 장애물 회피 데이터에서는 그 점이 두 모드 사이의 장애물 위치다.</p>
+  <ul class="pts">
+    <li>오차: ODE를 $N$스텝으로 푼 적분 오차만 있음 (속도장은 닫힌 형태라 학습 오차 없음)</li>
+    <li>1스텝 Euler(linear): 결과 $x_0+v_0(x_0)=\E[x_T]$. 모든 샘플이 데이터 평균 한 점에 모임 (장애물 회피 데이터에서는 두 모드 사이의 장애물 위치)</li>
+    <li>1스텝 Heun(linear): 결과 $\E[x_T]+x_0/2$. 데이터 평균 근처에 모임</li>
+  </ul>
   <div class="panel-error" role="alert"></div>
   <div class="figs single" id="c-figs">
     <div class="fig">
@@ -175,19 +205,31 @@
       <div id="c-plot" class="plot" role="img" aria-label="NFE에 따른 오차 그래프 (Euler, Heun)"></div>
     </div>
   </div>
-  <p class="cap">Euler는 스텝마다 속도를 한 번, Heun은 두 번 계산한다(NFE $=N$, $2N$). 장애물 회피 데이터의 NFE 2에서는 Euler 2스텝의 SW₂가 Heun 1스텝보다 작다. 1스텝 Heun의 결과 $\E[x_T]+x_0/2$도 데이터 평균 근처에 모이기 때문이다. 그림의 빈 곳을 클릭하면 그 점에서 출발한 경로를 그린다.</p>
+  <ul class="cap">
+    <li>NFE(속도 평가 횟수): Euler $N$, Heun $2N$</li>
+    <li>장애물 회피 데이터, NFE 2: Euler 2스텝의 SW₂가 Heun 1스텝보다 작음</li>
+    <li>그림의 빈 곳 클릭: 그 점을 $x_0$로 한 경로 표시</li>
+  </ul>
   <details class="more">
     <summary>수식: solver와 오차 지표</summary>
     <div class="eq">$$\text{Euler: } x_{i+1}=x_i+h\,v(x_i,t_i),\qquad \text{Heun: } x_{i+1}=x_i+\tfrac h2\big[v(x_i,t_i)+v\big(x_i+h\,v(x_i,t_i),\,t_{i+1}\big)\big],\qquad h=\tfrac1N$$</div>
-    <p>이론상 Euler의 오차는 $O(h)$, Heun은 $O(h^2)$이다. SW₂는 같은 노이즈를 RK4 100스텝으로 푼 샘플(1,000개)과의 sliced Wasserstein-2 거리이고 32개 방향으로 잰다. 끝점 오차는 같은 노이즈에서 출발한 $N$스텝 결과와 RK4 기준해 사이 거리의 평균이다.</p>
+    <ul class="pts">
+      <li>이론 차수: Euler $O(h)$, Heun $O(h^2)$</li>
+      <li>SW₂: 같은 노이즈를 RK4 100스텝으로 푼 샘플(1,000개)과의 sliced Wasserstein-2 거리 (방향 32개)</li>
+      <li>끝점 오차: 같은 노이즈에서 출발한 $N$스텝 결과와 RK4 기준해 사이 거리의 평균</li>
+    </ul>
   </details>
 </section>
 
 <section id="panel-d" class="panel" aria-labelledby="d-title">
   <h2 id="d-title">D. 스케줄 비교: linear와 cos/sin</h2>
-  <p class="prose">스케줄을 linear $(1-t,\ t)$에서 cos/sin $(\cos\frac{\pi t}2,\ \sin\frac{\pi t}2)$로 바꿔도 같은 노이즈는 같은 데이터 점에 도착한다. cos/sin의 궤적은 linear 궤적을 시각 $\tau(t)$에서 읽어 $\lambda_t$배 한 것과 같고, $\lambda_0=\lambda_1=1$이기 때문이다.</p>
+  <p class="prose">linear $(a_t,b_t)=(1-t,\ t)$와 cos/sin $(a_t,b_t)=(\cos\frac{\pi t}2,\ \sin\frac{\pi t}2)$의 ODE 궤적 관계:</p>
   <div class="eq">$$\tilde x^{\cos/\sin}_t=\lambda_t\,\tilde x^{\mathrm{lin}}_{\tau(t)},\qquad \lambda_t=a_t+b_t,\qquad \tau(t)=\frac{b_t}{a_t+b_t}$$</div>
-  <p class="prose">대신 경로의 모양과 시간에 따른 속력이 달라진다. 표의 직진성 $S$(강의 Part V)는 이 둘을 나타내는 모양항과 시간표항의 합이다. $S=0$이면 1스텝 Euler가 정확하지만, $S$가 작은 스케줄이 적은 스텝에서 항상 더 정확하지는 않다(아래 오른쪽 그래프).</p>
+  <ul class="pts">
+    <li>같은 것: 도착점. $\lambda_0=\lambda_1=1$이라 같은 노이즈는 같은 데이터 점에 도착</li>
+    <li>다른 것: 경로의 모양, 시간에 따른 속력. 표의 직진성 $S$(강의 Part V) = 모양항 + 시간표항</li>
+    <li>$S$와 오차: $S=0$이면 1스텝 Euler가 정확. 장애물 회피 데이터에서는 $S$가 linear 쪽이 작지만, Euler NFE 4의 오차는 cos/sin 쪽이 작음 (‘적은 스텝 오차 비교’ 그래프)</li>
+  </ul>
   <div class="panel-error" role="alert"></div>
   <div class="figs single" id="d-figs">
     <div class="fig">
@@ -217,24 +259,32 @@
     <div class="fig">
       <h3>등가 확산 계수 (강의 Part IV)</h3>
       <div id="d-plot1" class="plot" role="img" aria-label="두 스케줄의 등가 확산 계수 g 제곱과 마이너스 f"></div>
-      <p class="cap">확산의 시각 $s=1-t$로 본 등가 SDE의 계수다. 두 스케줄 모두 $g^2>0$이라 compatibility 조건을 만족한다. cos/sin은 $g^2=-2f$인 VP 확산과 같은 꼴이다.</p>
+      <p class="cap">두 스케줄 모두 $g^2>0$: compatibility 조건 만족. cos/sin: $g^2=-2f$ (VP 확산과 같은 꼴)</p>
     </div>
     <div class="fig">
       <h3>적은 스텝 오차 비교</h3>
       <div id="d-plot2" class="plot" role="img" aria-label="두 스케줄과 두 solver의 NFE에 따른 분포 오차"></div>
-      <p class="cap">실선 Euler, 점선 Heun. 오차는 패널 C와 같은 SW₂다.</p>
+      <p class="cap">실선: Euler, 점선: Heun. 오차: 패널 C와 같은 SW₂</p>
     </div>
   </div>
   <details class="more">
     <summary>수식: 직진성 S와 등가 확산</summary>
     <div class="eq">$$S=\int_0^1\E\big\|(\tilde x_1-\tilde x_0)-v_t(\tilde x_t)\big\|^2dt=\underbrace{\E\big[L^2-\|\tilde x_1-\tilde x_0\|^2\big]}_{\text{모양}}+\underbrace{\E\int_0^1\big(\|v_t\|-L\big)^2dt}_{\text{시간표}},\qquad L=\int_0^1\|v_t\|\,dt$$</div>
-    <p>등가 확산은 $\alpha_s=b_{1-s}$, $\sigma_s=a_{1-s}$로 두고 $f=\dot\alpha_s/\alpha_s$, $g^2=2\sigma_s^2(\dot\sigma_s/\sigma_s-\dot\alpha_s/\alpha_s)$로 계산한다. linear는 $f=-\frac1{1-s}$, $g^2=\frac{2s}{1-s}$이다. $g^2\ge0$은 $\alpha_s/\sigma_s$가 $s$에 대해 감소한다는 조건과 같다.</p>
+    <ul class="pts">
+      <li>등가 확산: $\alpha_s=b_{1-s}$, $\sigma_s=a_{1-s}$, $f=\dot\alpha_s/\alpha_s$, $g^2=2\sigma_s^2(\dot\sigma_s/\sigma_s-\dot\alpha_s/\alpha_s)$</li>
+      <li>linear: $f=-\frac1{1-s}$, $g^2=\frac{2s}{1-s}$</li>
+      <li>$g^2\ge0$ ⇔ $\alpha_s/\sigma_s$가 $s$에 대해 감소 (compatibility 조건)</li>
+    </ul>
   </details>
 </section>
 
 <section id="verify" class="panel" aria-labelledby="v-title">
   <h2 id="v-title">검증</h2>
-  <p class="prose">아래 검사를 이 브라우저에서 실행한다. (i)을 뺀 검사는 현재 데이터로 계산한다. (ii)의 몬테카를로는 닫힌 형태 공식을 쓰지 않는 별도 계산이다. 엔진 단위 테스트는 저장소의 <code>tests/test.html</code>에 있다.</p>
+  <ul class="pts">
+    <li>검사 데이터: (i) 고정된 단일 가우시안, 나머지는 현재 데이터</li>
+    <li>(ii) MC: 닫힌 형태 공식을 쓰지 않는 별도 계산</li>
+    <li>엔진 단위 테스트: 저장소의 <code>tests/test.html</code></li>
+  </ul>
   <div class="panel-error" role="alert"></div>
   <div class="controls"><button id="v-run">다시 실행</button><span id="v-meta"></span></div>
   <div id="v-table"><p class="readout">계산 중…</p></div>
@@ -261,7 +311,7 @@
 </main>
 
 <footer>
-  신경망과 서버 없이 브라우저에서 계산한다. 수식 KaTeX, 그래프 Plotly.js.
+  계산: 브라우저 (신경망·서버 없음) · 수식: KaTeX · 그래프: Plotly.js ·
   소스 코드: <a href="https://github.com/mang330/2026-2-flow-matching-viz">GitHub 저장소</a>
 </footer>
 <div id="perf" hidden></div>
@@ -269,14 +319,14 @@
 <script src="vendor/katex/katex.min.js?v=1"></script>
 <script src="vendor/katex/contrib/auto-render.min.js?v=1"></script>
 <script src="vendor/plotly/plotly-basic.min.js?v=1"></script>
-<script src="js/flow.js?v=2"></script>
-<script src="js/app.js?v=2"></script>
-<script src="js/plane.js?v=2"></script>
-<script src="js/panel-a.js?v=2"></script>
-<script src="js/panel-b.js?v=2"></script>
-<script src="js/panel-c.js?v=2"></script>
-<script src="js/panel-d.js?v=2"></script>
-<script src="js/verify.js?v=2"></script>
-<script src="js/main.js?v=2"></script>
+<script src="js/flow.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
+<script src="js/plane.js?v=3"></script>
+<script src="js/panel-a.js?v=3"></script>
+<script src="js/panel-b.js?v=3"></script>
+<script src="js/panel-c.js?v=3"></script>
+<script src="js/panel-d.js?v=3"></script>
+<script src="js/verify.js?v=3"></script>
+<script src="js/main.js?v=3"></script>
 </body>
 </html>

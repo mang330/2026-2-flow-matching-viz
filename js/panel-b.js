@@ -174,7 +174,7 @@
     mcBox.hidden = false;
     const r = lastMc;
     if (!r || r.off) {
-      mcBox.innerHTML = '<span class="warn">$t\\ge0.98$에서는 $a_t$가 너무 작아 MC를 계산하지 않는다.</span>';
+      mcBox.innerHTML = '<span class="warn">MC: $t\\ge0.98$에서는 계산하지 않음 ($a_t$가 너무 작음)</span>';
       lossBox.hidden = true;
       App.renderMath(mcBox);
       return;
@@ -182,7 +182,7 @@
     const err = Math.hypot(r.vx - comp.vx, r.vy - comp.vy), ess = Math.round(r.ess), weak = ess < 100;
     mcBox.innerHTML = 'MC 평균(데이터 표본 ' + MCN.toLocaleString() + '개) $\\hat v=(' + App.fmt(r.vx) + ',\\ ' + App.fmt(r.vy) +
       ')$, $\\|\\hat v-v_t\\|=' + App.fmt(err, 3) + '$, ESS ' + ess.toLocaleString() +
-      (weak ? ' <span class="warn">ESS가 작아 MC 추정이 불안정하다.</span>' : '');
+      (weak ? ' <span class="warn">ESS가 작음: 추정 불안정</span>' : '');
     App.renderMath(mcBox);
     lossBox.hidden = false;
     lossBox.style.opacity = weak ? 0.45 : 1;
@@ -190,7 +190,7 @@
     App.$('#b-loss-bar').innerHTML = '<span style="width:' + (100 * sp / W).toFixed(1) + '%;background:#9b9ba3"></span><span style="width:' +
       (100 * d2 / W).toFixed(1) + '%;background:#7b3fa0"></span>';
     App.$('#b-loss-text').innerHTML = '조건부 손실 ' + App.fmt(tot, 3) + ' = 줄일 수 없는 분산 ' + App.fmt(sp, 3) + ' + $\\|f-\\hat v\\|^2$ ' + App.fmt(d2, 3) +
-      (weak ? ' (ESS가 작아 수치가 불안정하다)' : '');
+      (weak ? ' (ESS가 작음: 수치 불안정)' : '');
     App.renderMath(App.$('#b-loss-text'));
   }
 

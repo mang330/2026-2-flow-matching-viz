@@ -267,7 +267,7 @@
 
   function readout2d() {
     const m = cache.mass, box = App.$('#a-read2');
-    if (!opt.basin) { box.textContent = '노이즈 공간 분할을 켜면 모드별 비율을 표시한다.'; return; }
+    if (!opt.basin) { box.textContent = '모드별 비율: 노이즈 공간 분할 꺼짐'; return; }
     if (!m) { box.textContent = '분할 계산 중…'; return; }
     const sw = k => '<i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:' + m.colors[k] + '"></i>';
     const parts = [];

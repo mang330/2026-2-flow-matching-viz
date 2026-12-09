@@ -149,7 +149,7 @@
     const off = 100 * (cache.curOff || 0), base = 100 * cache.refOff;
     let html = '모드 밖 샘플 <b>' + off.toFixed(1) + '%</b> (정확한 ODE: ' + base.toFixed(1) + '%)';
     if (cache.curOffCount <= 2 && cache.refOff > 0.002) {
-      html += ' <span class="warn">기준보다 낮음: 샘플이 덜 퍼져 있다</span>';
+      html += ' <span class="warn">기준보다 낮음: 샘플이 덜 퍼짐</span>';
     }
     App.$('#c-off').innerHTML = html;
   }
