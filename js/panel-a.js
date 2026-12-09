@@ -96,7 +96,7 @@
     c.imageSmoothingEnabled = true;
     c.drawImage(heatCanvas, p.sx(0), 0, p.sx(1) - p.sx(0), p.h);
     // 시각 눈금
-    c.strokeStyle = '#e4e1da'; c.lineWidth = 1;
+    c.strokeStyle = '#dfe4ea'; c.lineWidth = 1;
     c.beginPath();
     for (const t of [0, 0.25, 0.5, 0.75, 1]) { c.moveTo(p.sx(t), 0); c.lineTo(p.sx(t), p.h); }
     c.stroke();

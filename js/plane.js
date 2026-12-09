@@ -158,7 +158,7 @@
 
     drawAxes() {
       const c = this.ctx;
-      c.strokeStyle = '#eeece7';
+      c.strokeStyle = '#e6eaef';
       c.lineWidth = 1;
       c.beginPath();
       for (let v = Math.ceil(this.xr[0]); v <= this.xr[1]; v++) { c.moveTo(this.sx(v), 0); c.lineTo(this.sx(v), this.h); }

@@ -12,7 +12,7 @@
   window.addEventListener('error', function (e) { window.__errors.push('early: ' + e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno); });
 </script>
 <link rel="stylesheet" href="vendor/katex/katex.min.css?v=1">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 
@@ -35,7 +35,7 @@
       <button id="reseed" title="prior·데이터 표본 다시 뽑기 (난수 시드 변경)">표본 다시 뽑기</button>
     </div>
     <nav aria-label="패널 바로가기">
-      <a href="#intro">개요</a><a href="#a-figs" title="A. 직선 경로와 ODE 궤적">A</a><a href="#b-figs" title="B. 속도장">B</a><a href="#c-figs" title="C. 스텝 수와 solver">C</a><a href="#d-figs" title="D. 스케줄 비교">D</a><a href="#verify">검증</a>
+      <a href="#intro">개요</a><a href="#a-figs" title="A. 직선 경로와 ODE 궤적">A</a><a href="#b-figs" title="B. 속도장">B</a><a href="#c-figs" title="C. 스텝 수와 solver">C</a><a href="#d-figs" title="D. 스케줄 비교">D</a><a href="#v-figs" title="검증 결과 표">검증</a>
     </nav>
   </div>
 </div>
@@ -47,13 +47,11 @@
   <p class="prose">π0, GR00T N1 같은 VLA 모델은 flow matching으로 로봇 행동을 생성하고 적은 스텝으로 샘플링한다. 행동 분포는 모드가 여러 개일 수 있다(예: 장애물을 왼쪽 또는 오른쪽으로 회피).</p>
   <div class="eq">$$x_t=a_tx_0+b_tx_T,\qquad v_t(x)=\E\big[\dot a_tx_0+\dot b_tx_T\,\big|\,x_t=x\big],\qquad \frac{d\tilde x_t}{dt}=v_t(\tilde x_t)$$</div>
   <ul class="pts">
-    <li>데이터 $x_T$ ($T=1$): 2D 가우시안 혼합 $\sum_k\pi_k\mathcal N(m_k,\sigma_k^2\mathbf I)$. 기본 프리셋 ‘장애물 회피’: 왼쪽·오른쪽 두 모드</li>
-    <li>노이즈 $x_0$: $\mathcal N(0,\mathbf I)$</li>
-    <li>샘플: $x_0$에서 출발해 ODE를 $t=0\to1$로 적분</li>
-    <li>속도장 $v_t$: 닫힌 형태로 계산 (신경망 학습 없음)</li>
-    <li>스케줄: linear $a_t=1-t$, $b_t=t$ (패널 D는 cos/sin과 비교)</li>
+    <li>노이즈 $x_0\sim\mathcal N(0,\mathbf I)$. 데이터 $x_T$ ($T=1$): 2D 가우시안 혼합 $\sum_k\pi_k\mathcal N(m_k,\sigma_k^2\mathbf I)$, 기본은 좌우 두 모드(‘장애물 회피’)</li>
+    <li>속도장 $v_t$: 닫힌 형태로 계산 (신경망 없음). 샘플: ODE를 $t=0\to1$로 적분</li>
+    <li>스케줄: linear $a_t=1-t$, $b_t=t$ (D에서 cos/sin과 비교)</li>
     <li>조작: 2D 그림의 원(모드 중심)과 네모(σ)를 드래그</li>
-    <li>제목: 강의 Lecture 4의 슬라이드 제목에서 따옴. 강의의 가우시안 예를 2D 가우시안 혼합으로 확장</li>
+    <li>제목: 강의 Lecture 4 슬라이드 제목. 강의의 가우시안 예를 2D 혼합으로 확장</li>
   </ul>
 </section>
 
@@ -104,8 +102,8 @@
   <ul class="cap">
     <li>선 색: 도착 모드 (1D의 ODE 궤적은 검정)</li>
     <li>2D 배경: 도착 모드별로 나눈 노이즈 공간. 영역별 prior 질량 = 같은 모드 영역에 드는 데이터 표본 비율 (강의 Proposition 4)</li>
-    <li>교차 수: 1D 그림(시간 축 있음)에서 셈. 2D에서 겹치는 ODE 궤적은 같은 위치를 다른 시각에 지남</li>
-    <li>1D 데이터: 툴바와 별개. 오른쪽 끝 원·네모 드래그, ‘1D 모드 ±’로 추가·삭제</li>
+    <li>교차 수: 1D 그림에서 셈. 2D에서 겹쳐 보이는 궤적은 같은 위치를 다른 시각에 지남</li>
+    <li>1D 데이터: 툴바와 별개 (오른쪽 끝 원·네모 드래그)</li>
   </ul>
 </section>
 
@@ -154,7 +152,7 @@
   </div>
   <ul class="cap">
     <li>MC 보기: 조건부 속도 $u_t$(탐침에서 나가는 회색 부채꼴)와 그 평균(주황 점선)</li>
-    <li>평균: 데이터 표본으로 계산. ESS(유효 표본 수)가 크면 닫힌 형태 $v_t(x)$(검은 화살표)와 거의 겹침</li>
+    <li>ESS(유효 표본 수)가 크면 주황 점선이 검은 화살표(닫힌 형태 $v_t$)와 거의 겹침</li>
     <li>보라색 후보 $f$: 끝을 드래그. 조건부 손실은 $f$가 주황 점선과 겹칠 때 최소 (강의 Theorem 5)</li>
   </ul>
   <div class="eq">$$\E\big[\|u_t-f\|^2\,\big|\,x_t=x\big]=\E\big[\|u_t-v_t(x)\|^2\,\big|\,x_t=x\big]+\|f-v_t(x)\|^2$$</div>
@@ -172,9 +170,8 @@
 <section id="panel-c" class="panel" aria-labelledby="c-title">
   <h2 id="c-title">C. 스텝 수와 solver</h2>
   <ul class="pts">
-    <li>오차: ODE를 $N$스텝으로 푼 적분 오차만 있음 (속도장은 닫힌 형태라 학습 오차 없음)</li>
-    <li>1스텝 Euler(linear): 결과 $x_0+v_0(x_0)=\E[x_T]$. 모든 샘플이 데이터 평균 한 점에 모임 (장애물 회피 데이터에서는 두 모드 사이의 장애물 위치)</li>
-    <li>1스텝 Heun(linear): 결과 $\E[x_T]+x_0/2$. 데이터 평균 근처에 모임</li>
+    <li>오차: ODE를 $N$스텝으로 푼 적분 오차만 있음 (닫힌 형태 속도장이라 학습 오차 없음)</li>
+    <li>1스텝 Euler(linear): $x_0+v_0(x_0)=\E[x_T]$. 모든 샘플이 데이터 평균 한 점(장애물 회피에서는 장애물 위치)에 모임</li>
   </ul>
   <div class="panel-error" role="alert"></div>
   <div class="figs single" id="c-figs">
@@ -208,7 +205,6 @@
   </div>
   <ul class="cap">
     <li>NFE(속도 평가 횟수): Euler $N$, Heun $2N$</li>
-    <li>장애물 회피 데이터, NFE 2: Euler 2스텝의 SW₂가 Heun 1스텝보다 작음</li>
     <li>그림의 빈 곳 클릭: 그 점을 $x_0$로 한 경로 표시</li>
   </ul>
   <details class="more">
@@ -216,7 +212,8 @@
     <div class="eq">$$\text{Euler: } x_{i+1}=x_i+h\,v(x_i,t_i),\qquad \text{Heun: } x_{i+1}=x_i+\tfrac h2\big[v(x_i,t_i)+v\big(x_i+h\,v(x_i,t_i),\,t_{i+1}\big)\big],\qquad h=\tfrac1N$$</div>
     <ul class="pts">
       <li>이론 차수: Euler $O(h)$, Heun $O(h^2)$</li>
-      <li>1스텝 Heun(linear): $v_1(x)=x$이므로 $x_0+\frac12\big[(\E[x_T]-x_0)+\E[x_T]\big]=\E[x_T]+x_0/2$</li>
+      <li>1스텝 Heun(linear): $v_1(x)=x$이므로 $x_0+\frac12\big[(\E[x_T]-x_0)+\E[x_T]\big]=\E[x_T]+x_0/2$ (데이터 평균 근처)</li>
+      <li>NFE 2(장애물 회피): Euler 2스텝의 SW₂가 Heun 1스텝보다 작음</li>
       <li>Heun의 SW₂ 기울기(장애물 회피): NFE 6–50 약 −1.5, NFE 50–400 약 −1.86. 끝점 오차의 샘플별 차수 중앙값은 1.93 (검증 표)</li>
       <li>SW₂: 같은 노이즈를 RK4 100스텝으로 푼 샘플(1,000개)과의 sliced Wasserstein-2 거리 (방향 32개)</li>
       <li>끝점 오차: 같은 노이즈에서 출발한 $N$스텝 결과와 RK4 기준해 사이 거리의 평균</li>
@@ -230,8 +227,8 @@
   <div class="eq">$$\tilde x^{\cos/\sin}_t=\lambda_t\,\tilde x^{\mathrm{lin}}_{\tau(t)},\qquad \lambda_t=a_t+b_t,\qquad \tau(t)=\frac{b_t}{a_t+b_t}$$</div>
   <ul class="pts">
     <li>같은 것: 도착점. $\lambda_0=\lambda_1=1$이라 같은 노이즈는 같은 데이터 점에 도착</li>
-    <li>다른 것: 경로의 모양, 시간에 따른 속력. 표의 직진성 $S$(강의 Part V의 정의) = 모양항 + 시간표항 (분해는 직접 유도, ‘수식’ 참고)</li>
-    <li>$S$와 오차: $S=0$이면 1스텝 Euler가 정확. 장애물 회피 데이터에서는 $S$가 linear 쪽이 작지만, Euler NFE 4의 SW₂는 cos/sin 쪽이 작음 (0.27 대 0.30, ‘적은 스텝 오차 비교’ 그래프)</li>
+    <li>다른 것: 경로의 모양, 시간에 따른 속력. 표: 직진성 $S$(정의는 강의 Part V) = 모양항 + 시간표항 (분해는 직접 유도)</li>
+    <li>$S$와 오차: $S=0$이면 1스텝 Euler가 정확. 장애물 회피에서 $S$는 linear가 작지만 Euler NFE 4 오차는 cos/sin이 작음 (0.27 대 0.30)</li>
   </ul>
   <div class="panel-error" role="alert"></div>
   <div class="figs single" id="d-figs">
@@ -291,8 +288,10 @@
     <li>엔진 단위 테스트: 저장소의 <code>tests/test.html</code></li>
   </ul>
   <div class="panel-error" role="alert"></div>
-  <div class="controls"><button id="v-run">다시 실행</button><span id="v-meta"></span></div>
-  <div id="v-table"><p class="readout">계산 중…</p></div>
+  <div id="v-figs">
+    <div class="controls"><button id="v-run">다시 실행</button><span id="v-meta"></span></div>
+    <div id="v-table"><p class="readout">계산 중…</p></div>
+  </div>
 </section>
 
 </main>
@@ -306,14 +305,14 @@
 <script src="vendor/katex/katex.min.js?v=1"></script>
 <script src="vendor/katex/contrib/auto-render.min.js?v=1"></script>
 <script src="vendor/plotly/plotly-basic.min.js?v=1"></script>
-<script src="js/flow.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
-<script src="js/plane.js?v=4"></script>
-<script src="js/panel-a.js?v=4"></script>
-<script src="js/panel-b.js?v=4"></script>
-<script src="js/panel-c.js?v=4"></script>
-<script src="js/panel-d.js?v=4"></script>
-<script src="js/verify.js?v=4"></script>
-<script src="js/main.js?v=4"></script>
+<script src="js/flow.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
+<script src="js/plane.js?v=5"></script>
+<script src="js/panel-a.js?v=5"></script>
+<script src="js/panel-b.js?v=5"></script>
+<script src="js/panel-c.js?v=5"></script>
+<script src="js/panel-d.js?v=5"></script>
+<script src="js/verify.js?v=5"></script>
+<script src="js/main.js?v=5"></script>
 </body>
 </html>
